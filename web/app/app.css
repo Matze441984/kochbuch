@@ -241,7 +241,7 @@ body.cooking .content { padding-bottom: 0; }
 .today-thumb { width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 10px; }
 .hero-wrap { margin: 8px 0 12px; }
 .hero-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: var(--radius); display: block; background: var(--surface-2); }
+.recipe-hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: var(--radius); display: block; background: var(--surface-2); }
 .hero-credit { margin-top: 4px; }
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .photo-tile { position: relative; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); cursor: pointer; aspect-ratio: 1; }

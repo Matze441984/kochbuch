@@ -90,7 +90,7 @@ export function recipePhotos(recipeId) {
     hero.hidden = !cover;
     if (cover) {
       hero.append(h('button', { class: 'hero-btn', type: 'button', 'aria-label': 'Foto groß ansehen', onclick: () => open(cover) },
-        h('img', { class: 'hero', src: imgUrl(cover.id, 'file'), alt: 'Titelbild des Rezepts' })),
+        h('img', { class: 'recipe-hero', src: imgUrl(cover.id, 'file'), alt: 'Titelbild des Rezepts' })),
       h('div', { class: 'small hero-credit' }, `Bild von ${cover.author}`));
     }
     for (const img of data.images) {
