@@ -82,20 +82,19 @@ prepare_data_dir() {
   fi
 }
 
-print_nginx() {
+print_proxy() {
   local host; host="$(env_get PUBLIC_HOST)"
-  cat <<NGINX
+  cat <<PROXY
 
-${B}Plesk → ${host:-<Domain>} → Apache & nginx → „Zusätzliche nginx-Anweisungen“:${N}
+${B}Plesk → ${host:-<Domain>} → Apache & nginx → „Zusätzliche Apache-Anweisungen“${N}
+(Feld für HTTP und für HTTPS, jeweils denselben Text; das nginx-Feld leer lassen):
 
-location ^~ / {
-    proxy_pass http://127.0.0.1:${HOST_PORT};
-    proxy_set_header Host \$host;
-    proxy_set_header X-Forwarded-For \$remote_addr;
-    proxy_set_header X-Forwarded-Proto \$scheme;
-}
+ProxyPreserveHost On
+ProxyPass / http://127.0.0.1:${HOST_PORT}/
+ProxyPassReverse / http://127.0.0.1:${HOST_PORT}/
+RequestHeader set X-Forwarded-Proto "https"
 
-NGINX
+PROXY
 }
 
 cmd_install() {
@@ -123,10 +122,10 @@ cmd_install() {
   dc up -d --build
   wait_healthy || true
 
-  print_nginx
+  print_proxy
   cat <<DONE
 ${B}Nächste Schritte:${N}
-  1. nginx-Anweisungen oben in Plesk eintragen und speichern.
+  1. Apache-Anweisungen oben in Plesk eintragen und speichern.
   2. https://${host} öffnen und den Admin anlegen.
      Setup-Token: ${B}$(env_get SETUP_TOKEN)${N}
      (steht auch in ${APP_DIR}/.env)
