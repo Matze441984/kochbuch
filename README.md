@@ -38,7 +38,7 @@ Daten liegen in `data/`:
    Der Container lauscht nur auf `127.0.0.1:3100`.
 3. **Proxy in Plesk**: Bei der Subdomain unter „Docker-Proxy-Regeln“ (alternativ „Apache & nginx“ → zusätzliche nginx-Anweisungen) auf `http://127.0.0.1:3100` weiterleiten. Mit nginx-Anweisungen:
    ```nginx
-   location / {
+   location ^~ / {
      proxy_pass http://127.0.0.1:3100;
      proxy_set_header Host $host;
      proxy_set_header X-Forwarded-For $remote_addr;

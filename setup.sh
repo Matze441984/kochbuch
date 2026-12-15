@@ -88,7 +88,7 @@ print_nginx() {
 
 ${B}Plesk → ${host:-<Domain>} → Apache & nginx → „Zusätzliche nginx-Anweisungen“:${N}
 
-location / {
+location ^~ / {
     proxy_pass http://127.0.0.1:${HOST_PORT};
     proxy_set_header Host \$host;
     proxy_set_header X-Forwarded-For \$remote_addr;
