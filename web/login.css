@@ -1,0 +1,69 @@
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url('/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url('/fonts/space-grotesk-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  color-scheme: light;
+  --bg: #FAF6F0; --surface: #FFFFFF; --surface-2: #F3ECE2; --line: #E6DCCD;
+  --text: #2A211C; --muted: #6F6358; --faint: #A39686;
+  --tomato: #C73A25; --tomato-strong: #A62D1B; --tomato-soft: #FBE6E1; --on-tomato: #FFFFFF;
+  --green: #2F6B4F; --green-soft: #DDEFE5; --on-green: #FFFFFF;
+  --star: #E0A100; --danger: #B3261E; --shadow: 0 1px 2px rgba(42,33,28,.06), 0 4px 14px rgba(42,33,28,.07);
+  --radius: 16px; --radius-sm: 10px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #17120F; --surface: #221B17; --surface-2: #2D2420; --line: #3A2F29;
+  --text: #F4ECE4; --muted: #BBAD9F; --faint: #857769;
+  --tomato: #EC6A52; --tomato-strong: #F28A76; --tomato-soft: #3E211B; --on-tomato: #1B0D09;
+  --green: #5FB88A; --green-soft: #1F3329; --on-green: #0B1A12;
+  --star: #F2B824; --danger: #FF8A80; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #17120F; --surface: #221B17; --surface-2: #2D2420; --line: #3A2F29;
+    --text: #F4ECE4; --muted: #BBAD9F; --faint: #857769;
+    --tomato: #EC6A52; --tomato-strong: #F28A76; --tomato-soft: #3E211B; --on-tomato: #1B0D09;
+    --green: #5FB88A; --green-soft: #1F3329; --on-green: #0B1A12;
+    --star: #F2B824; --danger: #FF8A80; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.input, .field input:not([type=checkbox]), .field select, .field textarea, .input-plain {
+  width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus, .input:focus { border-color: var(--tomato); box-shadow: 0 0 0 3px var(--tomato-soft); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px;
+  border: 0; border-radius: 999px; background: var(--tomato); color: var(--on-tomato); font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--tomato-strong); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.block { width: 100%; }
+
+/* Anmeldeseite */
+.login-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.login-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 28px 24px; box-shadow: var(--shadow); }
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.login-logo { width: 48px; height: 48px; border-radius: 14px; background: var(--tomato); display: grid; place-items: center; }
+.login-logo svg { width: 28px; height: 28px; stroke: var(--on-tomato); }
+.login-brand h1 { font-size: 26px; }
+.login-lead { color: var(--muted); margin: 0 0 20px; }
+.check { display: flex; align-items: center; gap: 10px; margin: 4px 0 18px; color: var(--muted); font-size: 14px; }
+.check input { width: 20px; height: 20px; accent-color: var(--tomato); }
+.error { background: var(--tomato-soft); color: var(--danger); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+.small { font-size: 13px; color: var(--muted); }

@@ -1,0 +1,19 @@
+{
+  "name": "kochbuch",
+  "version": "1.0.0",
+  "description": "Kochbuch: Rezepte, Varianten, Haushalte und Einkaufslisten als selbst gehostete PWA",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --no-warnings test/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3"
+  }
+}
