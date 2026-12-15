@@ -81,12 +81,8 @@ npm test
 ```bash
 ./setup.sh            # Erstinstallation: .env, SETUP_TOKEN, data/, Container, nginx-Text
 ./setup.sh update     # neueste Version holen, neu bauen, Healthcheck
-./setup.sh secrets    # Deploy-Schlüssel + GitHub-Secrets für den Auto-Deploy
 ./setup.sh status     # Version und Zustand
 ./setup.sh logs       # Container-Logs
 ```
 
-**Deploy per Knopfdruck:** Jeder Push auf `main` startet nur die Tests. Das Update auf dem Server läuft
-erst, wenn du in GitHub unter Actions → „Test und Deploy“ → „Run workflow“ klickst (`.github/workflows/deploy.yml`). Der Schlüssel ist in
-`authorized_keys` auf den Befehl `./setup.sh update` beschränkt.
-Benötigte Secrets: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
+Updates laufen nur manuell auf dem Server (`./setup.sh update`), es gibt keinen automatischen Deploy.

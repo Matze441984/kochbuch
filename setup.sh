@@ -3,7 +3,6 @@
 #
 #   ./setup.sh               Erstinstallation (Standard)
 #   ./setup.sh update        Neueste Version holen und neu starten
-#   ./setup.sh secrets       Deploy-Schlüssel erzeugen + GitHub-Secrets anlegen
 #   ./setup.sh status        Zustand der Installation anzeigen
 #   ./setup.sh logs          Container-Logs verfolgen
 #   ./setup.sh help          Diese Hilfe
@@ -13,7 +12,6 @@ cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 APP_DIR="$(pwd)"
 ENV_FILE=".env"
 HOST_PORT="${HOST_PORT:-3100}"
-DEPLOY_KEY="${HOME}/.ssh/kochbuch_deploy"
 
 if [ -t 1 ]; then B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; N=$'\e[0m'; else B=""; G=""; Y=""; R=""; N=""; fi
 info() { printf '%s\n' "${B}==>${N} $*"; }
@@ -132,7 +130,7 @@ ${B}Nächste Schritte:${N}
   2. https://${host} öffnen und den Admin anlegen.
      Setup-Token: ${B}$(env_get SETUP_TOKEN)${N}
      (steht auch in ${APP_DIR}/.env)
-  3. Optional: ./setup.sh secrets  – für automatisches Deployen per GitHub Actions.
+  3. Updates später: ./setup.sh update
 DONE
 }
 
@@ -168,86 +166,11 @@ cmd_status() {
 
 cmd_logs() { check_requirements; dc logs -f --tail=100; }
 
-repo_slug() {
-  local url; url="$(git remote get-url origin)"
-  url="${url%.git}"; url="${url#git@github.com:}"; url="${url#https://github.com/}"
-  printf '%s' "$url"
-}
-
-cmd_secrets() {
-  need ssh-keygen
-  need ssh-keyscan
-  mkdir -p "${HOME}/.ssh"; chmod 700 "${HOME}/.ssh"
-
-  local user ssh_host ssh_port slug
-  user="$(id -un)"
-  ssh_host="$(ask 'Öffentlicher Hostname oder IP dieses Servers (für SSH)' "$(hostname -f 2>/dev/null || hostname)")"
-  ssh_port="$(ask 'SSH-Port' '22')"
-  slug="$(repo_slug)"
-
-  if [ ! -f "$DEPLOY_KEY" ]; then
-    info "Erzeuge Deploy-Schlüssel (ed25519) …"
-    ssh-keygen -q -t ed25519 -N '' -C "kochbuch-deploy@${slug}" -f "$DEPLOY_KEY"
-  else
-    ok "Deploy-Schlüssel existiert bereits: ${DEPLOY_KEY}"
-  fi
-
-  # Der Schlüssel darf serverseitig nur ein einziges Kommando ausführen: das Update.
-  local pub line
-  pub="$(cat "${DEPLOY_KEY}.pub")"
-  line="restrict,command=\"cd '${APP_DIR}' && ./setup.sh update\" ${pub}"
-  touch "${HOME}/.ssh/authorized_keys"; chmod 600 "${HOME}/.ssh/authorized_keys"
-  if grep -qF "$pub" "${HOME}/.ssh/authorized_keys"; then
-    ok "Schlüssel ist bereits in authorized_keys eingetragen"
-  else
-    printf '%s\n' "$line" >>"${HOME}/.ssh/authorized_keys"
-    ok "Schlüssel in authorized_keys eingetragen (beschränkt auf „./setup.sh update“)"
-  fi
-
-  local known
-  known="$(ssh-keyscan -T 10 -p "$ssh_port" -t ed25519 "$ssh_host" 2>/dev/null || true)"
-  [ -n "$known" ] || warn "Konnte den Host-Schlüssel von ${ssh_host}:${ssh_port} nicht lesen. DEPLOY_KNOWN_HOSTS bitte manuell setzen."
-
-  if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    if confirm "Secrets jetzt per gh im Repo ${slug} anlegen?"; then
-      gh secret set DEPLOY_HOST --repo "$slug" --body "$ssh_host"
-      gh secret set DEPLOY_PORT --repo "$slug" --body "$ssh_port"
-      gh secret set DEPLOY_USER --repo "$slug" --body "$user"
-      gh secret set DEPLOY_SSH_KEY --repo "$slug" <"$DEPLOY_KEY"
-      if [ -n "$known" ]; then gh secret set DEPLOY_KNOWN_HOSTS --repo "$slug" --body "$known"; fi
-      ok "Secrets in ${slug} gesetzt. Deploy per Hand: GitHub → Actions → „Test und Deploy“ → Run workflow."
-      return 0
-    fi
-  else
-    warn "GitHub-CLI (gh) nicht vorhanden oder nicht angemeldet. Die Werte stehen unten zum Kopieren."
-  fi
-
-  cat <<OUT
-
-${B}GitHub → ${slug} → Settings → Secrets and variables → Actions → New repository secret${N}
-
-DEPLOY_HOST          ${ssh_host}
-DEPLOY_PORT          ${ssh_port}
-DEPLOY_USER          ${user}
-
-DEPLOY_KNOWN_HOSTS (eine Zeile):
-${known}
-
-DEPLOY_SSH_KEY (kompletter Inhalt inkl. BEGIN/END-Zeilen):
-$(cat "$DEPLOY_KEY")
-
-${Y}Der private Schlüssel gehört nur in das GitHub-Secret. Danach hier löschen:${N}
-  rm ${DEPLOY_KEY}
-(der öffentliche Teil in authorized_keys bleibt)
-OUT
-}
-
-cmd_help() { sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+cmd_help() { sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-install}" in
   install|setup) cmd_install ;;
   update|upgrade) cmd_update ;;
-  secrets) cmd_secrets ;;
   status) cmd_status ;;
   logs) cmd_logs ;;
   help|-h|--help) cmd_help ;;
