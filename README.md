@@ -75,3 +75,18 @@ npm test
 - Schutz vor Fremdseiten-Anfragen (Pflicht-Header + Herkunftsprüfung)
 - Strenge Content-Security-Policy (keine Inline-Skripte oder -Stile)
 - Beim Abmelden werden lokal gespeicherte Rezepte und Listen vom Gerät entfernt
+
+## Setup und Updates mit `setup.sh`
+
+```bash
+./setup.sh            # Erstinstallation: .env, SETUP_TOKEN, data/, Container, nginx-Text
+./setup.sh update     # neueste Version holen, neu bauen, Healthcheck
+./setup.sh secrets    # Deploy-Schlüssel + GitHub-Secrets für den Auto-Deploy
+./setup.sh status     # Version und Zustand
+./setup.sh logs       # Container-Logs
+```
+
+**Auto-Deploy:** Nach `./setup.sh secrets` startet jeder Push auf `main` die Tests und danach
+das Update auf dem Server (`.github/workflows/deploy.yml`). Der Schlüssel ist in
+`authorized_keys` auf den Befehl `./setup.sh update` beschränkt.
+Benötigte Secrets: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
