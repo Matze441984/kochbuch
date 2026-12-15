@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kochbuch – Setup, Updates und GitHub-Actions-Deploy
+# Kochbuch – Setup und Updates
 #
 #   ./setup.sh               Erstinstallation (Standard)
 #   ./setup.sh update        Neueste Version holen und neu starten
