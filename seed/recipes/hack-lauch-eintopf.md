@@ -5,6 +5,7 @@ portionen: 8
 zeit: 60
 aufwaermbar: ja
 haltbar: 3 Tage im Kühlschrank, gut einfrierbar
+geraete: Bosch AutoCook
 tags: eintopf, autocook, aufwärmbar, hackfleisch
 ---
 

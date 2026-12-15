@@ -9,11 +9,11 @@ tags: aufwärmbar, nudeln, auflauf
 ---
 
 ## Zutaten
-- 1 Packung Tortelloni Fleisch
+- 400 g Tortelloni Fleisch (1 Packung)
 - 125 g Schinkenwürfel
 - 500 g passierte Tomaten
 - 200 ml Schlagsahne
-- 150 g Gratinkäse
+- 250 g Gratinkäse (1 Packung)
 - Salz, Pfeffer
 - Oregano oder Italienische Kräuter
 

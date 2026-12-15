@@ -4,6 +4,7 @@ untertitel: Bosch AutoCook Pro, Reis parallel im Thermomix
 portionen: 2
 zeit: 40
 aufwaermbar: ja
+geraete: Bosch AutoCook, Thermomix
 tags: autocook, thermomix, hähnchen, schmoren
 ---
 

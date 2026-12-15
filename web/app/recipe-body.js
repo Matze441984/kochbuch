@@ -29,6 +29,7 @@ export function recipeBody(recipe, { onServings, servings } = {}) {
   };
 
   const meta = h('div', { class: 'chips' },
+    ...(recipe.meta.geraete || []).map((g) => h('span', { class: 'chip device' }, g)),
     recipe.meta.zeit && h('span', { class: 'chip' }, minutesText(recipe.meta.zeit)),
     recipe.meta.aufwaermbar && h('span', { class: 'chip green' }, 'aufwärmbar'),
     recipe.meta.haltbar && h('span', { class: 'chip' }, `hält: ${recipe.meta.haltbar}`),

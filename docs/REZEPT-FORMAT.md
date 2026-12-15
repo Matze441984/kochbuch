@@ -9,6 +9,7 @@ untertitel: mit Schinken-Tomaten-Sahne-Sauce
 portionen: 3
 zeit: 40
 aufwaermbar: ja
+geraete: Thermomix, AutoCook
 haltbar: 2–3 Tage im Kühlschrank
 tags: aufwärmbar, nudeln, auflauf
 ---

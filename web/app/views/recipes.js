@@ -12,6 +12,7 @@ export function recipeCard(r) {
       h('h3', null, r.title),
       r.subtitle && h('p', { class: 'muted' }, r.subtitle),
       h('div', { class: 'chips' },
+        ...(r.devices || []).map((g) => h('span', { class: 'chip device' }, g)),
         r.minutes && h('span', { class: 'chip' }, icon('clock', 14), minutesText(r.minutes)),
         h('span', { class: 'chip' }, icon('users', 14), String(r.servings)),
         r.warmable && h('span', { class: 'chip green' }, 'aufwärmbar'),
@@ -34,12 +35,12 @@ export async function recipesView() {
     return h('div', { class: 'page' }, head, emptyState('Rezepte nicht erreichbar', e.offline ? 'Du bist offline und die Rezepte sind noch nicht auf diesem Gerät gespeichert. Öffne die App einmal mit Verbindung.' : e.message));
   }
   let tag = null;
-  const tags = [...new Set(recipes.flatMap((r) => r.tags))].sort((a, b) => a.localeCompare(b, 'de'));
+  const tags = [...new Set(recipes.flatMap((r) => [...(r.devices || []), ...r.tags]))].sort((a, b) => a.localeCompare(b, 'de'));
 
   const render = () => {
     const q = norm(search.value.trim());
-    const shown = recipes.filter((r) => (!tag || r.tags.includes(tag))
-      && (!q || norm(`${r.title} ${r.subtitle} ${r.tags.join(' ')}`).includes(q)));
+    const shown = recipes.filter((r) => (!tag || r.tags.includes(tag) || (r.devices || []).includes(tag))
+      && (!q || norm(`${r.title} ${r.subtitle} ${(r.devices || []).join(' ')} ${r.tags.join(' ')}`).includes(q)));
     clear(list);
     if (!shown.length) list.append(emptyState('Nichts gefunden', recipes.length ? 'Versuche einen anderen Suchbegriff.' : 'Lade das erste Rezept hoch.', recipes.length ? null : h('a', { class: 'btn', href: '#/neu' }, 'Rezept hinzufügen')));
     for (const r of shown) list.append(recipeCard(r));

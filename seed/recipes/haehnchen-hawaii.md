@@ -4,6 +4,7 @@ untertitel: Soße und Reis aus dem Thermomix, Hähnchen in der Pfanne angebraten
 portionen: 3
 zeit: 45
 aufwaermbar: ja
+geraete: Thermomix
 tags: ofengericht, thermomix, hähnchen, aufwärmbar
 ---
 

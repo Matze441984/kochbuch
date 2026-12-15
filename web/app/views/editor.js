@@ -93,7 +93,7 @@ export async function editorView({ params, query }) {
     file, error, area,
     h('details', { class: 'card help' }, h('summary', null, 'So ist ein Rezept aufgebaut'),
       h('ul', { class: 'bullets' },
-        h('li', null, 'Kopf zwischen zwei Zeilen mit ---: titel, untertitel, portionen, zeit (Minuten), aufwaermbar (ja/nein), haltbar, tags (Komma getrennt).'),
+        h('li', null, 'Kopf zwischen zwei Zeilen mit ---: titel, untertitel, portionen, zeit (Minuten), aufwaermbar (ja/nein), haltbar, geraete (Komma getrennt, z. B. Thermomix), tags (Komma getrennt).'),
         h('li', null, 'Abschnitte mit ## Zutaten, ## Schritte, ## Vorbereiten, ## Aufwärmen, ## Hinweise. Zutaten und Schritte sind Pflicht.'),
         h('li', null, 'Eine Zutat pro Zeile, z. B. „250 g Mehl“ oder „½ TL Salz“. Mengen werden beim Ändern der Portionen umgerechnet.'),
         h('li', null, 'Ein Timer im Schritt: [Timer: 5 Min] – im Kochmodus erscheint dafür ein Knopf.'))),

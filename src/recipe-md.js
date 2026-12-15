@@ -126,6 +126,7 @@ export function parseRecipe(markdown) {
 
   const portionen = Math.max(1, Math.min(100, Math.round(Number(String(meta.portionen || '2').replace(',', '.'))) || 2));
   const zeit = Number(meta.zeit) > 0 ? Math.round(Number(meta.zeit)) : null;
+  const geraete = (meta.geraete || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 6);
   const tags = (meta.tags || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 10);
 
   return {
@@ -136,6 +137,7 @@ export function parseRecipe(markdown) {
       zeit,
       aufwaermbar: parseBool(meta.aufwaermbar),
       haltbar: meta.haltbar || '',
+      geraete,
       tags,
     },
     zutaten,
@@ -154,6 +156,7 @@ export function summarize(parsed) {
     servings: meta.portionen,
     minutes: meta.zeit,
     warmable: meta.aufwaermbar,
+    devices: meta.geraete,
     tags: meta.tags,
   };
 }
