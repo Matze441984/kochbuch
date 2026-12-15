@@ -36,12 +36,17 @@ Daten liegen in `data/`:
    docker compose up -d --build
    ```
    Der Container lauscht nur auf `127.0.0.1:3100`.
-3. **Proxy in Plesk**: Bei der Subdomain unter „Apache & nginx“ das nginx-Feld leer lassen und bei „Zusätzliche Apache-Anweisungen“ (HTTP **und** HTTPS) eintragen. Plesk legt im Proxymodus selbst ein `location /` an, ein eigener nginx-Block scheitert deshalb mit „duplicate location“.
-   ```apache
-   ProxyPreserveHost On
-   ProxyPass / http://127.0.0.1:3100/
-   ProxyPassReverse / http://127.0.0.1:3100/
-   RequestHeader set X-Forwarded-Proto "https"
+3. **Proxy in Plesk**: Bei der Subdomain unter „Apache & nginx“ bei „Zusätzliche nginx-Anweisungen“ eintragen, die Apache-Felder bleiben leer. Plesk legt im Proxymodus selbst ein `location /` an, ein zweites `location /` scheitert mit „duplicate location“. Ein Regex-Block (`~ ^/`) kollidiert nicht.
+   ```nginx
+   location ~ ^/ {
+     proxy_pass http://127.0.0.1:3100;
+     proxy_http_version 1.1;
+     proxy_set_header Host $host;
+     proxy_set_header X-Real-IP $remote_addr;
+     proxy_set_header X-Forwarded-For $remote_addr;
+     proxy_set_header X-Forwarded-Proto $scheme;
+     proxy_read_timeout 180s;
+   }
    ```
 4. **Ersten Administrator anlegen**: `https://kochbuch.example.de` öffnen, der Einrichtungscode steht in `/opt/kochbuch/.env` (`SETUP_TOKEN`). Danach unter Profil → Verwaltung weitere Benutzer und Haushalte anlegen.
 5. **App installieren**: Auf dem Handy/Tablet die Seite öffnen und „Zum Startbildschirm hinzufügen“ wählen.
