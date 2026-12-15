@@ -24,7 +24,7 @@ Daten liegen in `data/`:
 
 ## Installation auf dem Strato-Server mit Plesk
 
-1. **Subdomain** `kochen.eihsing360.de` in Plesk anlegen und SSL-Zertifikat (Let's Encrypt) aktivieren. „Auf HTTPS umleiten“ einschalten.
+1. **Subdomain** `kochbuch.eihsing360.de` in Plesk anlegen und SSL-Zertifikat (Let's Encrypt) aktivieren. „Auf HTTPS umleiten“ einschalten.
 2. **Per SSH** auf den Server, Repo holen:
    ```bash
    git clone https://github.com/Matze441984/kochbuch.git /opt/kochbuch
@@ -45,7 +45,7 @@ Daten liegen in `data/`:
      proxy_set_header X-Forwarded-Proto $scheme;
    }
    ```
-4. **Ersten Administrator anlegen**: `https://kochen.eihsing360.de` öffnen, der Einrichtungscode steht in `/opt/kochbuch/.env` (`SETUP_TOKEN`). Danach unter Profil → Verwaltung weitere Benutzer und Haushalte anlegen.
+4. **Ersten Administrator anlegen**: `https://kochbuch.eihsing360.de` öffnen, der Einrichtungscode steht in `/opt/kochbuch/.env` (`SETUP_TOKEN`). Danach unter Profil → Verwaltung weitere Benutzer und Haushalte anlegen.
 5. **App installieren**: Auf dem Handy/Tablet die Seite öffnen und „Zum Startbildschirm hinzufügen“ wählen.
 
 `TRUST_PROXY=true` darf nur gesetzt sein, wenn wirklich ein Proxy davorsteht (sonst ließe sich die Anmeldesperre pro IP umgehen).
