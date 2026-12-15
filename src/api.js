@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { Hono } from 'hono';
 import {
@@ -351,10 +353,12 @@ export function buildApi({ db, recipes, throttle, config }) {
         ? db.prepare("SELECT recipe_id FROM variants WHERE kind = 'household' AND household_id = ?").all(householdId).map((r) => r.recipe_id)
         : [],
     );
+    const covers = new Map(db.prepare('SELECT recipe_id AS id, id AS image FROM images WHERE is_cover = 1').all().map((r) => [r.id, r.image]));
     return c.json({
       recipes: recipes.list().map((e) => ({
         id: e.id,
         ...summarize(e.parsed),
+        cover: covers.get(e.id) ?? null,
         rating: ratings.get(e.id) ?? { avg: null, count: 0 },
         sharedVariants: shared.get(e.id) ?? 0,
         customized: custom.has(e.id),
@@ -424,12 +428,115 @@ export function buildApi({ db, recipes, throttle, config }) {
     if (!c.get('user').isAdmin) throw forbidden('Nur Administratoren dürfen Originalrezepte löschen.');
     const id = c.req.param('id');
     if (!recipes.remove(id)) throw notFound('Rezept nicht gefunden.');
+    for (const img of db.prepare('SELECT id FROM images WHERE recipe_id = ?').all(id)) removeImageFiles(img.id);
     tx(db, () => {
+      db.prepare('DELETE FROM images WHERE recipe_id = ?').run(id);
       db.prepare('DELETE FROM variants WHERE recipe_id = ?').run(id);
       db.prepare("DELETE FROM ratings WHERE target_type = 'recipe' AND target_id = ?").run(id);
       db.prepare("DELETE FROM comments WHERE target_type = 'recipe' AND target_id = ?").run(id);
       db.prepare('DELETE FROM plan WHERE recipe_id = ?').run(id);
     });
+    return c.json({ ok: true });
+  });
+
+  // ---------- Fotos ----------
+  const MAX_IMAGES_PER_RECIPE = 40;
+  const MAX_FULL = 2.5 * 1024 * 1024;
+  const MAX_THUMB = 200 * 1024;
+  const imgFile = (id, kind) => path.join(config.imagesDir, kind === 'thumb' ? `${id}-t.jpg` : `${id}.jpg`);
+  const removeImageFiles = (id) => {
+    for (const kind of ['file', 'thumb']) fs.rmSync(imgFile(id, kind), { force: true });
+  };
+  const decodeJpeg = (value, max, label) => {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw bad(`${label} ist ungültig.`);
+    const buf = Buffer.from(value, 'base64');
+    if (buf.length < 100 || buf.length > max) throw bad(`${label} hat eine ungültige Größe.`);
+    if (buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff || buf[buf.length - 2] !== 0xff || buf[buf.length - 1] !== 0xd9) {
+      throw bad(`${label} ist kein gültiges JPEG-Bild.`);
+    }
+    return buf;
+  };
+  const imageList = (recipeId, user) => db.prepare(
+    `SELECT i.id, i.user_id, i.is_cover, i.created_at, u.display_name AS author
+     FROM images i LEFT JOIN users u ON u.id = i.user_id WHERE i.recipe_id = ? ORDER BY i.created_at, i.id`,
+  ).all(recipeId).map((r) => ({
+    id: r.id,
+    author: r.author ?? 'gelöscht',
+    createdAt: r.created_at,
+    isCover: !!r.is_cover,
+    canDelete: !!user.isAdmin || r.user_id === user.id,
+  }));
+
+  authed.get('/recipes/:id/images', (c) => {
+    const id = c.req.param('id');
+    if (!recipes.read(id)?.parsed) throw notFound('Rezept nicht gefunden.');
+    return c.json({ images: imageList(id, c.get('user')), canSetCover: !!c.get('user').isAdmin });
+  });
+
+  authed.post('/recipes/:id/images', async (c) => {
+    const user = c.get('user');
+    const recipeId = c.req.param('id');
+    if (!recipes.read(recipeId)?.parsed) throw notFound('Rezept nicht gefunden.');
+    const body = await readBody(c);
+    const full = decodeJpeg(body.full, MAX_FULL, 'Das Foto');
+    const thumb = decodeJpeg(body.thumb, MAX_THUMB, 'Die Vorschau');
+    const { n } = db.prepare('SELECT COUNT(*) AS n FROM images WHERE recipe_id = ?').get(recipeId);
+    if (n >= MAX_IMAGES_PER_RECIPE) throw bad(`Zu diesem Rezept gibt es schon ${MAX_IMAGES_PER_RECIPE} Fotos.`);
+    fs.mkdirSync(config.imagesDir, { recursive: true });
+    const id = tx(db, () => {
+      const hasCover = db.prepare('SELECT 1 FROM images WHERE recipe_id = ? AND is_cover = 1').get(recipeId);
+      return Number(db.prepare('INSERT INTO images (recipe_id, user_id, is_cover, created_at) VALUES (?, ?, ?, ?)')
+        .run(recipeId, user.id, hasCover ? 0 : 1, Date.now()).lastInsertRowid);
+    });
+    try {
+      fs.writeFileSync(imgFile(id, 'file'), full);
+      fs.writeFileSync(imgFile(id, 'thumb'), thumb);
+    } catch (e) {
+      removeImageFiles(id);
+      db.prepare('DELETE FROM images WHERE id = ?').run(id);
+      throw e;
+    }
+    return c.json({ id }, 201);
+  });
+
+  authed.get('/images/:id/:kind', (c) => {
+    const id = int(c.req.param('id'), 'Foto');
+    const kind = c.req.param('kind');
+    if (kind !== 'file' && kind !== 'thumb') throw notFound();
+    if (!db.prepare('SELECT 1 FROM images WHERE id = ?').get(id)) throw notFound('Foto nicht gefunden.');
+    let data;
+    try { data = fs.readFileSync(imgFile(id, kind)); } catch { throw notFound('Foto nicht gefunden.'); }
+    c.header('Content-Type', 'image/jpeg');
+    c.header('Cache-Control', 'private, max-age=31536000, immutable');
+    return c.body(data);
+  });
+
+  authed.put('/images/:id/cover', (c) => {
+    if (!c.get('user').isAdmin) throw forbidden('Das Titelbild darf nur ein Administrator festlegen.');
+    const id = int(c.req.param('id'), 'Foto');
+    const img = db.prepare('SELECT recipe_id FROM images WHERE id = ?').get(id);
+    if (!img) throw notFound('Foto nicht gefunden.');
+    tx(db, () => {
+      db.prepare('UPDATE images SET is_cover = 0 WHERE recipe_id = ?').run(img.recipe_id);
+      db.prepare('UPDATE images SET is_cover = 1 WHERE id = ?').run(id);
+    });
+    return c.json({ ok: true });
+  });
+
+  authed.delete('/images/:id', (c) => {
+    const user = c.get('user');
+    const id = int(c.req.param('id'), 'Foto');
+    const img = db.prepare('SELECT recipe_id, user_id, is_cover FROM images WHERE id = ?').get(id);
+    if (!img) throw notFound('Foto nicht gefunden.');
+    if (!user.isAdmin && img.user_id !== user.id) throw forbidden('Du darfst nur eigene Fotos löschen.');
+    tx(db, () => {
+      db.prepare('DELETE FROM images WHERE id = ?').run(id);
+      if (img.is_cover) {
+        const next = db.prepare('SELECT id FROM images WHERE recipe_id = ? ORDER BY created_at, id LIMIT 1').get(img.recipe_id);
+        if (next) db.prepare('UPDATE images SET is_cover = 1 WHERE id = ?').run(next.id);
+      }
+    });
+    removeImageFiles(id);
     return c.json({ ok: true });
   });
 

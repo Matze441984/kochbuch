@@ -1,23 +1,29 @@
-const FRACTIONS = [[0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1 / 3, '⅓'], [2 / 3, '⅔']];
+const FRACTIONS = [[0.25, '¼'], [0.5, '½'], [0.75, '¾']];
+const METRIC = new Set(['g', 'kg', 'mg', 'ml', 'l', 'cl', 'dl']);
 
-export function fmtNumber(n) {
+const dec = (n) => {
+  const t = (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+  return t.replace(/,00$/, '').replace(/(,\d)0$/, '$1');
+};
+
+/** Zahl für Mengen. Gewichte und Volumen immer als Dezimalzahl (266,67 g), sonst nur ¼ ½ ¾ als Bruch. */
+export function fmtNumber(n, unit = '') {
   if (n === null || n === undefined || Number.isNaN(n)) return '';
+  if (METRIC.has(String(unit).toLowerCase())) return dec(n);
   const whole = Math.floor(n + 1e-9);
   const frac = n - whole;
-  if (frac < 0.04) return String(whole);
+  if (frac < 0.005) return String(whole);
   for (const [v, ch] of FRACTIONS) {
-    if (Math.abs(frac - v) < 0.04) return whole ? `${whole} ${ch}` : ch;
+    if (Math.abs(frac - v) < 0.005) return whole ? `${whole} ${ch}` : ch;
   }
-  if (frac > 0.96) return String(whole + 1);
-  const digits = n < 10 ? 1 : 0;
-  return n.toFixed(digits).replace('.', ',').replace(/,0$/, '');
+  return dec(n);
 }
 
 const UNIT_LABEL = { el: 'EL', tl: 'TL' };
 
 export function ingredientText(ing, factor = 1) {
   if (ing.amount === null || ing.amount === undefined) return ing.raw;
-  const amount = fmtNumber(ing.amount * factor);
+  const amount = fmtNumber(ing.amount * factor, ing.unit);
   const unit = ing.unit ? ` ${UNIT_LABEL[ing.unit.toLowerCase()] ?? ing.unit}` : '';
   return `${amount}${unit} ${ing.name}`.trim();
 }
@@ -26,7 +32,7 @@ export function ingredientText(ing, factor = 1) {
 export function ingredientParts(ing, factor = 1) {
   if (ing.amount === null || ing.amount === undefined) return { name: ing.raw, amount: '' };
   const unit = ing.unit ? ` ${UNIT_LABEL[ing.unit.toLowerCase()] ?? ing.unit}` : '';
-  return { name: ing.name, amount: `${fmtNumber(ing.amount * factor)}${unit}` };
+  return { name: ing.name, amount: `${fmtNumber(ing.amount * factor, ing.unit)}${unit}` };
 }
 
 export function fmtDuration(sec) {

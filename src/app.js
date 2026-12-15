@@ -30,7 +30,7 @@ export function createApp({ db, recipes, config, webDir }) {
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
     "connect-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self'",
@@ -65,7 +65,9 @@ export function createApp({ db, recipes, config, webDir }) {
     }
     await next();
   });
-  app.use('/api/*', bodyLimit({ maxSize: 300 * 1024, onError: (c) => c.json({ error: 'Die Anfrage ist zu groß.' }, 413) }));
+  const smallBody = bodyLimit({ maxSize: 300 * 1024, onError: (c) => c.json({ error: 'Die Anfrage ist zu groß.' }, 413) });
+  const imageBody = bodyLimit({ maxSize: 4 * 1024 * 1024, onError: (c) => c.json({ error: 'Das Foto ist zu groß.' }, 413) });
+  app.use('/api/*', (c, next) => (/^\/api\/recipes\/[^/]+\/images$/.test(new URL(c.req.url).pathname) && c.req.method === 'POST' ? imageBody(c, next) : smallBody(c, next)));
 
   app.route('/api', buildApi({ db, recipes, throttle, config }));
   app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden.' }, 404));

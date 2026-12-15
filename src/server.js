@@ -18,6 +18,7 @@ const config = {
   cookieSecure: env.COOKIE_SECURE !== 'false',
   trustProxy: env.TRUST_PROXY === 'true',
   publicHost: env.PUBLIC_HOST || '',
+  imagesDir: path.join(dataDir, 'images'),
   setupToken: env.SETUP_TOKEN || crypto.randomBytes(9).toString('base64url'),
 };
 

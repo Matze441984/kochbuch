@@ -1,39 +1,11 @@
-import { h, icon } from '../dom.js';
+import { h, icon, clear } from '../dom.js';
+import { markdownToForm, formToMarkdown, validateForm, emptyForm, COMMON_UNITS } from '../recipe-form.js';
 import { get, post, put } from '../api.js';
 import { state, toast } from '../state.js';
 
-const TEMPLATE = `---
-titel: Neues Rezept
-untertitel: kurze Beschreibung
-portionen: 2
-zeit: 30
-aufwaermbar: nein
-haltbar:
-tags: einfach
----
-
-## Zutaten
-- 200 g Nudeln
-- 1 Zwiebel
-- Salz, Pfeffer
-
-## Schritte
-1. Wasser zum Kochen bringen und die Nudeln garen. [Timer: 10 Min]
-2. Zwiebel anbraten und alles mischen.
-
-## Vorbereiten
-- Was lässt sich vorher erledigen?
-
-## Aufwärmen
-- Mikrowelle: 2–3 Minuten bei 600 W.
-
-## Hinweise
-- Tipps und Abwandlungen.
-`;
-
 export async function editorView({ params, query }) {
   const mode = params.id ? (query.get('modus') === 'original' ? 'original' : 'fassung') : 'neu';
-  let text = TEMPLATE;
+  let text = '';
   if (mode !== 'neu') {
     try {
       const d = await get(`/recipes/${encodeURIComponent(params.id)}${state.householdId ? `?household=${state.householdId}` : ''}`);
@@ -43,23 +15,125 @@ export async function editorView({ params, query }) {
       }
     } catch (e) { return h('div', { class: 'page' }, h('p', null, e.offline ? 'Zum Bearbeiten brauchst du eine Verbindung.' : e.message), h('a', { class: 'btn', href: '#/rezepte' }, 'Zurück')); }
   }
-  const area = h('textarea', { class: 'input editor', spellcheck: 'false', 'aria-label': 'Rezepttext', value: text, rows: '24' });
+  let form = mode === 'neu' ? emptyForm() : markdownToForm(text);
+  let advanced = false;
+  const area = h('textarea', { class: 'input editor', spellcheck: 'false', 'aria-label': 'Rezepttext (Markdown)', rows: '24', hidden: true });
   const error = h('div', { class: 'error', role: 'alert', hidden: true });
   const save = h('button', { class: 'btn', type: 'button' }, mode === 'neu' ? 'Rezept speichern' : mode === 'fassung' ? 'Fassung speichern' : 'Original speichern');
+  const formBox = h('div', { class: 'recipe-form' });
+  const switchBtn = h('button', { class: 'btn ghost small-btn', type: 'button' }, 'Als Markdown bearbeiten');
+
+  const showError = (msg) => { error.textContent = msg; error.hidden = false; error.scrollIntoView({ block: 'nearest' }); };
+
+  const field = (label, input, cls = '') => h('label', { class: `field ${cls}` }, h('span', null, label), input);
+  const bind = (obj, key, el) => { el.addEventListener('input', () => { obj[key] = el.value; }); return el; };
+  const textInput = (obj, key, props = {}) => bind(obj, key, h('input', { class: 'input', type: 'text', value: obj[key], ...props }));
+
+  const move = (arr, i, d, rerender) => {
+    const j = i + d;
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    rerender();
+  };
+  const rowTools = (arr, i, rerender, blank) => h('div', { class: 'row-tools' },
+    h('button', { class: 'icon-btn tiny', type: 'button', 'aria-label': 'Nach oben', disabled: i === 0, onclick: () => move(arr, i, -1, rerender) }, '↑'),
+    h('button', { class: 'icon-btn tiny', type: 'button', 'aria-label': 'Nach unten', disabled: i === arr.length - 1, onclick: () => move(arr, i, 1, rerender) }, '↓'),
+    h('button', { class: 'icon-btn tiny', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { arr.splice(i, 1); if (!arr.length) arr.push(blank()); rerender(); } }, icon('trash', 18)));
+
+  const ingBox = h('div', { class: 'form-rows' });
+  const renderIngs = () => {
+    clear(ingBox);
+    form.zutaten.forEach((z, i) => {
+      ingBox.append(h('div', { class: 'ing-row' },
+        bind(z, 'amount', h('input', { class: 'input amt', type: 'text', inputmode: 'text', placeholder: 'Menge', 'aria-label': 'Menge', value: z.amount })),
+        bind(z, 'unit', h('input', { class: 'input unit', type: 'text', list: 'kb-units', placeholder: 'Einheit', 'aria-label': 'Einheit', value: z.unit })),
+        bind(z, 'name', h('input', { class: 'input name', type: 'text', placeholder: 'Zutat', 'aria-label': 'Zutat', value: z.name })),
+        rowTools(form.zutaten, i, renderIngs, () => ({ amount: '', unit: '', name: '' }))));
+    });
+  };
+  const stepBox = h('div', { class: 'form-rows' });
+  const renderSteps = () => {
+    clear(stepBox);
+    form.schritte.forEach((st, i) => {
+      stepBox.append(h('div', { class: 'step-row' },
+        h('span', { class: 'form-step-no' }, String(i + 1)),
+        h('div', { class: 'step-main' },
+          bind(st, 'text', h('textarea', { class: 'input', rows: '2', placeholder: 'Was ist zu tun?', 'aria-label': `Schritt ${i + 1}`, value: st.text })),
+          h('label', { class: 'timer-field' }, 'Timer',
+            bind(st, 'timer', h('input', { class: 'input', type: 'text', inputmode: 'decimal', placeholder: 'Min', 'aria-label': 'Timer in Minuten', value: st.timer })), 'Min')),
+        rowTools(form.schritte, i, renderSteps, () => ({ text: '', timer: '' }))));
+    });
+  };
+  const section = (title, key, placeholder) => field(title, bind(form, key, h('textarea', { class: 'input', rows: '3', placeholder, value: form[key] })));
+
+  const buildForm = () => {
+    clear(formBox);
+    const units = h('datalist', { id: 'kb-units' }, ...COMMON_UNITS.map((u) => h('option', { value: u })));
+    const warm = h('input', { type: 'checkbox', checked: form.aufwaermbar });
+    warm.addEventListener('change', () => { form.aufwaermbar = warm.checked; });
+    renderIngs();
+    renderSteps();
+    formBox.append(
+      units,
+      field('Titel', textInput(form, 'titel', { placeholder: 'z. B. Tortelloni-Auflauf', required: true })),
+      field('Kurzbeschreibung', textInput(form, 'untertitel', { placeholder: 'ein Satz dazu' })),
+      h('div', { class: 'form-grid' },
+        field('Portionen', textInput(form, 'portionen', { inputmode: 'numeric' })),
+        field('Zeit (Minuten)', textInput(form, 'zeit', { inputmode: 'numeric', placeholder: 'z. B. 40' }))),
+      h('label', { class: 'check-line' }, warm, 'Gut aufwärmbar'),
+      field('Haltbarkeit', textInput(form, 'haltbar', { placeholder: 'z. B. 2–3 Tage im Kühlschrank' })),
+      field('Geräte (Komma getrennt)', textInput(form, 'geraete', { placeholder: 'z. B. Thermomix, Bosch AutoCook' })),
+      field('Tags (Komma getrennt)', textInput(form, 'tags', { placeholder: 'z. B. nudeln, auflauf' })),
+      h('h2', { class: 'form-h' }, 'Zutaten'),
+      ingBox,
+      h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { form.zutaten.push({ amount: '', unit: '', name: '' }); renderIngs(); ingBox.lastElementChild?.querySelector('.amt')?.focus(); } }, icon('plus', 18), 'Zutat hinzufügen'),
+      h('h2', { class: 'form-h' }, 'Schritte'),
+      stepBox,
+      h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { form.schritte.push({ text: '', timer: '' }); renderSteps(); stepBox.lastElementChild?.querySelector('textarea')?.focus(); } }, icon('plus', 18), 'Schritt hinzufügen'),
+      h('h2', { class: 'form-h' }, 'Zusätzliches (optional)'),
+      section('Vorbereiten (eine Zeile pro Punkt)', 'vorbereiten', 'Was lässt sich vorher erledigen?'),
+      section('Aufwärmen (eine Zeile pro Punkt)', 'aufwaermen', 'z. B. Mikrowelle: 2–3 Minuten bei 600 W'),
+      section('Hinweise (eine Zeile pro Punkt)', 'hinweise', 'Tipps und Abwandlungen'));
+  };
+
+  const setAdvanced = (on) => {
+    error.hidden = true;
+    if (on) {
+      area.value = formToMarkdown(form);
+    } else {
+      form = markdownToForm(area.value);
+      buildForm();
+    }
+    advanced = on;
+    area.hidden = !on;
+    formBox.hidden = on;
+    switchBtn.textContent = on ? 'Zurück zum Formular' : 'Als Markdown bearbeiten';
+  };
+  switchBtn.addEventListener('click', () => setAdvanced(!advanced));
+  buildForm();
+
   const file = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', hidden: true, onchange: async (ev) => {
     const f = ev.target.files?.[0];
     if (!f) return;
     if (f.size > 100_000) { toast('Die Datei ist zu groß.', 'error'); return; }
-    area.value = await f.text();
-    toast(`„${f.name}“ geladen – prüfe den Text und speichere.`, 'ok');
+    const t = await f.text();
+    if (advanced) area.value = t; else { form = markdownToForm(t); buildForm(); }
+    toast(`„${f.name}“ geladen – prüfe die Angaben und speichere.`, 'ok');
     ev.target.value = '';
   } });
 
   save.addEventListener('click', async () => {
     error.hidden = true;
+    let markdown;
+    if (advanced) {
+      markdown = area.value;
+    } else {
+      const problem = validateForm(form);
+      if (problem) { showError(problem); return; }
+      markdown = formToMarkdown(form);
+    }
     save.disabled = true;
     try {
-      const markdown = area.value;
       if (mode === 'neu') {
         const r = await post('/recipes', { markdown });
         toast('Rezept gespeichert.', 'ok');
@@ -74,9 +148,7 @@ export async function editorView({ params, query }) {
         location.hash = `#/rezept/${params.id}`;
       }
     } catch (e) {
-      error.textContent = e.offline ? 'Zum Speichern brauchst du eine Verbindung.' : e.message;
-      error.hidden = false;
-      error.scrollIntoView({ block: 'nearest' });
+      showError(e.offline ? 'Zum Speichern brauchst du eine Verbindung.' : e.message);
     }
     save.disabled = false;
   });
@@ -89,13 +161,12 @@ export async function editorView({ params, query }) {
     mode === 'original' && h('p', { class: 'muted' }, 'Achtung: Das ändert das Rezept für alle.'),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => file.click() }, icon('upload', 18), 'Datei laden (.md)'),
-      mode === 'neu' && h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { area.value = TEMPLATE; } }, 'Vorlage')),
-    file, error, area,
-    h('details', { class: 'card help' }, h('summary', null, 'So ist ein Rezept aufgebaut'),
+      switchBtn),
+    file, error, formBox, area,
+    h('details', { class: 'card help' }, h('summary', null, 'Hinweise zum Ausfüllen'),
       h('ul', { class: 'bullets' },
-        h('li', null, 'Kopf zwischen zwei Zeilen mit ---: titel, untertitel, portionen, zeit (Minuten), aufwaermbar (ja/nein), haltbar, geraete (Komma getrennt, z. B. Thermomix), tags (Komma getrennt).'),
-        h('li', null, 'Abschnitte mit ## Zutaten, ## Schritte, ## Vorbereiten, ## Aufwärmen, ## Hinweise. Zutaten und Schritte sind Pflicht.'),
-        h('li', null, 'Eine Zutat pro Zeile, z. B. „250 g Mehl“ oder „½ TL Salz“. Mengen werden beim Ändern der Portionen umgerechnet.'),
-        h('li', null, 'Ein Timer im Schritt: [Timer: 5 Min] – im Kochmodus erscheint dafür ein Knopf.'))),
+        h('li', null, 'Mengen werden beim Ändern der Portionen umgerechnet: Menge, Einheit und Zutat getrennt eintragen, z. B. „250“, „g“, „Mehl“. Ohne Menge (z. B. „Salz, Pfeffer“) nur den Namen ausfüllen.'),
+        h('li', null, 'Ein Timer (in Minuten) erzeugt im Kochmodus einen Zeitknopf am Schritt.'),
+        h('li', null, 'Mit „Als Markdown bearbeiten“ siehst du den Rohtext des Rezepts.'))),
     h('div', { class: 'row sticky-actions' }, save));
 }

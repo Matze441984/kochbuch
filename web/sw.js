@@ -61,7 +61,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.pathname.startsWith('/api/')) {
     // nur lesende Rezept- und Sammlungsdaten für offline merken; Listen und Anmeldung laufen über die App selbst
-    if (/^\/api\/(recipes|variants|collection|plan|me|comments)/.test(url.pathname)) {
+    if (/^\/api\/(recipes|variants|collection|plan|me|comments|images)/.test(url.pathname)) {
       event.respondWith(networkFirst(request));
     }
     return;

@@ -16,7 +16,7 @@ export function makeEnv(overrides = {}) {
   })) fs.writeFileSync(path.join(webDir, f), c);
   const db = openDb(':memory:');
   const recipes = new RecipeStore(path.join(dir, 'recipes'), path.resolve('seed/recipes'));
-  const config = { cookieSecure: false, trustProxy: false, publicHost: '', setupToken: 'SETUPCODE', ...overrides };
+  const config = { cookieSecure: false, trustProxy: false, publicHost: '', setupToken: 'SETUPCODE', imagesDir: path.join(dir, 'images'), ...overrides };
   const app = createApp({ db, recipes, config, webDir });
   return { app, db, recipes, dir };
 }

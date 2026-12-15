@@ -2,7 +2,20 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SCHEMA_VERSION = 1;
+const MIGRATIONS = {
+  2: `
+CREATE TABLE images (
+  id INTEGER PRIMARY KEY,
+  recipe_id TEXT NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  is_cover INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX images_recipe ON images(recipe_id);
+CREATE UNIQUE INDEX images_one_cover ON images(recipe_id) WHERE is_cover = 1;
+`,
+};
+const SCHEMA_VERSION = Math.max(1, ...Object.keys(MIGRATIONS).map(Number));
 
 const SCHEMA = `
 CREATE TABLE users (
@@ -91,18 +104,21 @@ export function openDb(file) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   const version = db.prepare('PRAGMA user_version').get().user_version;
-  if (version === 0) {
+  if (version > SCHEMA_VERSION) {
+    throw new Error(`Datenbank-Version ${version} ist neuer als diese App (${SCHEMA_VERSION}).`);
+  }
+  if (version < SCHEMA_VERSION) {
     db.exec('BEGIN');
     try {
-      db.exec(SCHEMA);
+      let from = version;
+      if (version === 0) { db.exec(SCHEMA); from = 1; }
+      for (let v = from + 1; v <= SCHEMA_VERSION; v += 1) db.exec(MIGRATIONS[v]);
       db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
       db.exec('COMMIT');
     } catch (e) {
       db.exec('ROLLBACK');
       throw e;
     }
-  } else if (version > SCHEMA_VERSION) {
-    throw new Error(`Datenbank-Version ${version} ist neuer als diese App (${SCHEMA_VERSION}).`);
   }
   return db;
 }

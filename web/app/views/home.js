@@ -4,6 +4,7 @@ import { state, householdName, toast } from '../state.js';
 import { greeting, todayKey, minutesText } from '../util.js';
 import { cachedLists, refreshLists } from '../lists.js';
 import { recipeCard, loadRecipes, pickRecipe } from './recipes.js';
+import { imgUrl } from '../photos.js';
 
 export async function homeView() {
   const root = h('div', { class: 'page' });
@@ -28,7 +29,7 @@ export async function homeView() {
     const r = plan.recipeId ? byId.get(plan.recipeId) : null;
     today.append(h('p', { class: 'eyebrow' }, 'Heute kochen'));
     if (r) {
-      today.append(h('h2', null, r.title), r.subtitle && h('p', { class: 'muted' }, r.subtitle),
+      today.append(r.cover && h('img', { class: 'today-thumb', src: imgUrl(r.cover, 'thumb'), alt: '' }), h('h2', null, r.title), r.subtitle && h('p', { class: 'muted' }, r.subtitle),
         h('div', { class: 'chips' }, r.minutes && h('span', { class: 'chip' }, icon('clock', 14), minutesText(r.minutes)), r.warmable && h('span', { class: 'chip green' }, 'aufwärmbar')),
         h('div', { class: 'row' },
           h('a', { class: 'btn', href: `#/rezept/${r.id}/kochen` }, icon('play', 18), 'Kochen'),

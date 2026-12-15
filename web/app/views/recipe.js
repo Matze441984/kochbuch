@@ -4,6 +4,7 @@ import { state, toast } from '../state.js';
 import { ingredientParts, ago } from '../util.js';
 import { cachedLists, refreshLists, addMany } from '../lists.js';
 import { recipeBody } from '../recipe-body.js';
+import { recipePhotos } from '../photos.js';
 import { ratingWidget, commentsWidget, dialog, confirmDialog, emptyState } from '../widgets.js';
 
 const hhQuery = () => (state.householdId ? `?household=${state.householdId}` : '');
@@ -88,6 +89,7 @@ export async function recipeView({ params: { id } }) {
       h('div', { class: 'row actions' },
         h('a', { class: 'btn', href: `#/rezept/${id}/kochen${q}` }, icon('play', 18), 'Kochen'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => addToListDialog(recipe, body.getFactor()) }, icon('cart', 18), 'Auf die Liste'),
+        h('a', { class: 'btn ghost', href: `#/rezept/${id}/drucken?p=${body.getServings()}${q ? '&fassung=1' : ''}` }, icon('print', 18), 'Drucken'),
         h('button', { class: 'btn ghost', type: 'button', onclick: openMenu }, icon('edit', 18), 'Bearbeiten')),
       showFassung && data.fassung?.sourceVariantId && h('p', { class: 'small' }, 'Übernommen aus einer Variante der Sammlung.'),
       body.el);
@@ -146,8 +148,9 @@ export async function recipeView({ params: { id } }) {
     extra.append(commentsWidget({ type: 'recipe', id }));
   }
 
+  const photos = recipePhotos(id);
   root.append(backBar('#/rezepte', 'Rezepte'),
-    h('h1', null, data.recipe.meta.titel), data.recipe.meta.untertitel && h('p', { class: 'muted lead' }, data.recipe.meta.untertitel), tabs, content, extra);
+    h('h1', null, data.recipe.meta.titel), data.recipe.meta.untertitel && h('p', { class: 'muted lead' }, data.recipe.meta.untertitel), photos.hero, tabs, content, photos.gallery, extra);
   renderAll();
   return root;
 }
@@ -162,15 +165,18 @@ export async function variantView({ params: { id } }) {
     return h('div', { class: 'page' }, backBar('#/sammlung', 'Sammlung'), emptyState('Variante nicht verfügbar', e.message));
   }
   const body = recipeBody(v.recipe);
+  const photos = recipePhotos(v.recipeId);
   const root = h('div', { class: 'page' },
     backBar('#/sammlung', 'Sammlung'),
     h('p', { class: 'eyebrow' }, 'Variante von ', h('a', { class: 'link', href: `#/rezept/${v.recipeId}` }, v.recipe.meta.titel)),
     h('h1', null, v.title),
     v.note && h('p', { class: 'quote' }, v.note),
     h('p', { class: 'small' }, `von ${v.author} · Haushalt ${v.household} · ${ago(v.updatedAt)}`),
+    photos.hero,
     h('div', { class: 'row actions' },
       h('a', { class: 'btn', href: `#/variante/${v.id}/kochen` }, icon('play', 18), 'Kochen'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => addToListDialog(v.recipe, body.getFactor()) }, icon('cart', 18), 'Auf die Liste'),
+      h('a', { class: 'btn ghost', href: `#/variante/${v.id}/drucken?p=${body.getServings()}` }, icon('print', 18), 'Drucken'),
       h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
         if (!state.householdId) return;
         if (!(await confirmDialog('Variante übernehmen?', 'Sie wird „Unsere Fassung“ dieses Rezepts. Eine vorhandene eigene Fassung wird ersetzt.', 'Übernehmen', ''))) return;
@@ -181,6 +187,7 @@ export async function variantView({ params: { id } }) {
         try { await del(`/variants/${v.id}`); location.hash = '#/sammlung'; } catch (e) { toast(e.message, 'error'); }
       } }, icon('trash', 20))),
     body.el,
+    photos.gallery,
     h('section', { class: 'card' }, ratingWidget({ type: 'variant', id: String(v.id) }, v.rating, { label: 'Diese Variante bewerten' })),
     commentsWidget({ type: 'variant', id: String(v.id) }));
   return root;

@@ -66,6 +66,7 @@ const ICONS = {
   wifi: 'M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01',
   out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
   next: 'M9 5l7 7-7 7',
+  print: 'M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z',
 };
 
 export function icon(name, size = 22) {

@@ -1,3 +1,4 @@
+import { imgUrl } from '../photos.js';
 import { h, icon, stars, clear } from '../dom.js';
 import { get } from '../api.js';
 import { state } from '../state.js';
@@ -8,6 +9,7 @@ export const loadRecipes = () => get(`/recipes${state.householdId ? `?household=
 
 export function recipeCard(r) {
   return h('a', { class: 'recipe-card', href: `#/rezept/${r.id}` },
+    r.cover && h('img', { class: 'recipe-thumb', src: imgUrl(r.cover, 'thumb'), alt: '', loading: 'lazy' }),
     h('div', { class: 'recipe-card-main' },
       h('h3', null, r.title),
       r.subtitle && h('p', { class: 'muted' }, r.subtitle),

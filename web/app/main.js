@@ -5,6 +5,7 @@ import { homeView } from './views/home.js';
 import { recipesView } from './views/recipes.js';
 import { recipeView, variantView } from './views/recipe.js';
 import { cookView } from './views/cook.js';
+import { printView } from './views/print.js';
 import { editorView } from './views/editor.js';
 import { shoppingView } from './views/shopping.js';
 import { collectionView } from './views/collection.js';
@@ -26,6 +27,8 @@ const ROUTES = [
   [/^\/rezept\/([^/]+)$/, 'rezepte', recipeView, ['id']],
   [/^\/rezept\/([^/]+)\/kochen$/, 'rezepte', cookView, ['id']],
   [/^\/rezept\/([^/]+)\/bearbeiten$/, 'rezepte', editorView, ['id']],
+  [/^\/rezept\/([^/]+)\/drucken$/, 'rezepte', printView, ['id']],
+  [/^\/variante\/([^/]+)\/drucken$/, 'sammlung', printView, ['vid']],
   [/^\/variante\/([^/]+)$/, 'sammlung', variantView, ['id']],
   [/^\/variante\/([^/]+)\/kochen$/, 'sammlung', cookView, ['vid']],
   [/^\/einkauf$/, 'einkauf', shoppingView, []],
