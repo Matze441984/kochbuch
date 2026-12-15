@@ -1,9 +1,9 @@
-name: Deploy
+name: Test und Deploy
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [main]      # nur Tests, kein Deploy
+  workflow_dispatch:      # Deploy nur per Hand: Actions → Test und Deploy → Run workflow
 
 concurrency:
   group: deploy
@@ -26,6 +26,7 @@ jobs:
 
   deploy:
     needs: test
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: SSH vorbereiten

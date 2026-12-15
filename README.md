@@ -86,7 +86,7 @@ npm test
 ./setup.sh logs       # Container-Logs
 ```
 
-**Auto-Deploy:** Nach `./setup.sh secrets` startet jeder Push auf `main` die Tests und danach
-das Update auf dem Server (`.github/workflows/deploy.yml`). Der Schlüssel ist in
+**Deploy per Knopfdruck:** Jeder Push auf `main` startet nur die Tests. Das Update auf dem Server läuft
+erst, wenn du in GitHub unter Actions → „Test und Deploy“ → „Run workflow“ klickst (`.github/workflows/deploy.yml`). Der Schlüssel ist in
 `authorized_keys` auf den Befehl `./setup.sh update` beschränkt.
 Benötigte Secrets: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.

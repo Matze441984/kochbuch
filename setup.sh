@@ -215,7 +215,7 @@ cmd_secrets() {
       gh secret set DEPLOY_USER --repo "$slug" --body "$user"
       gh secret set DEPLOY_SSH_KEY --repo "$slug" <"$DEPLOY_KEY"
       if [ -n "$known" ]; then gh secret set DEPLOY_KNOWN_HOSTS --repo "$slug" --body "$known"; fi
-      ok "Secrets in ${slug} gesetzt. Der nächste Push auf main deployt automatisch."
+      ok "Secrets in ${slug} gesetzt. Deploy per Hand: GitHub → Actions → „Test und Deploy“ → Run workflow."
       return 0
     fi
   else
