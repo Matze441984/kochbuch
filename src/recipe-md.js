@@ -160,3 +160,36 @@ export function summarize(parsed) {
     tags: meta.tags,
   };
 }
+
+/**
+ * Teilt einen Text mit mehreren Rezepten in einzelne Rezepttexte.
+ * Ein Rezept beginnt mit einem Kopfbereich (--- / key: wert / ---). Ein "---" im Text, auf das keine
+ * "key: wert"-Zeile folgt, gilt als Trennlinie im Rezept und teilt nichts. Code-Zäune (```) werden ignoriert.
+ */
+export function splitRecipes(text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n').filter((l) => !/^\s*```/.test(l));
+  const keyLine = /^[\p{L}_ -]+?:/u;
+  const chunks = [];
+  let cur = null;
+  let inHead = false;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (inHead) {
+      cur.push(line);
+      if (line.trim() === '---') inHead = false;
+      continue;
+    }
+    if (line.trim() === '---') {
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() === '') j += 1;
+      if (j < lines.length && keyLine.test(lines[j])) {
+        cur = [line];
+        chunks.push(cur);
+        inHead = true;
+        continue;
+      }
+    }
+    if (cur) cur.push(line);
+  }
+  return chunks.map((c) => `${c.join('\n').trim()}\n`);
+}

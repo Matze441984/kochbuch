@@ -169,7 +169,7 @@ body.cooking .content { padding-bottom: 0; }
 .card select.input { margin-top: 8px; }
 
 /* Editor */
-.editor { min-height: 52dvh; font: 14px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; resize: vertical; margin: 12px 0; width: 100%; }
+.editor { min-height: 30dvh; font: 14px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; resize: vertical; margin: 12px 0; width: 100%; }
 .help summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .sticky-actions { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 40%); padding: 14px 0 6px; margin-top: 8px; }
 @media (min-width: 900px) { .sticky-actions { bottom: 0; } }
@@ -279,3 +279,9 @@ body.cooking .content { padding-bottom: 0; }
   .print-cols, .print-extra { break-inside: avoid-page; }
   .print-photo img { max-height: 70mm; }
 }
+
+/* Sammelimport */
+.import-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.import-row:last-child { border-bottom: 0; }
+.import-row > div { flex: 1; min-width: 0; }
+.import-row .chip { flex: none; }

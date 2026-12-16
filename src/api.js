@@ -8,7 +8,7 @@ import {
   createSession, findSession, destroySession, SESSION_COOKIE,
 } from './auth.js';
 import { tx } from './db.js';
-import { parseRecipe, summarize, RecipeError } from './recipe-md.js';
+import { parseRecipe, summarize, splitRecipes, RecipeError } from './recipe-md.js';
 import { isValidRecipeId } from './recipes.js';
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -364,6 +364,41 @@ export function buildApi({ db, recipes, throttle, config }) {
         customized: custom.has(e.id),
       })),
     });
+  });
+
+  // Sammelimport (nur Admin): ohne confirm nur Vorschau, mit confirm werden die gültigen, neuen Rezepte angelegt.
+  authed.post('/recipes/import', async (c) => {
+    if (!c.get('user').isAdmin) throw forbidden('Nur für Administratoren.');
+    const body = await readBody(c);
+    const text = str(body.markdown, 280_000, { min: 10, label: 'Der Text' });
+    const chunks = splitRecipes(text);
+    if (!chunks.length) throw bad('Es wurde kein Rezept erkannt. Jedes Rezept beginnt mit --- und einer Zeile „titel: …“.');
+    if (chunks.length > 100) throw bad('Maximal 100 Rezepte pro Import.');
+    const norm = (t) => String(t).trim().toLocaleLowerCase('de');
+    const known = new Set(recipes.list().map((e) => norm(e.parsed.meta.titel)));
+    const items = chunks.map((md) => {
+      try {
+        const parsed = parseRecipe(md);
+        const key = norm(parsed.meta.titel);
+        if (known.has(key)) return { titel: parsed.meta.titel, status: 'doppelt', md };
+        known.add(key);
+        return { titel: parsed.meta.titel, status: 'neu', md };
+      } catch (e) {
+        if (!(e instanceof RecipeError)) throw e;
+        return { titel: md.match(/^titel:\s*(.+)$/mi)?.[1] ?? '(ohne Titel)', status: 'fehler', error: e.message, md };
+      }
+    });
+    if (body.confirm === true) {
+      let created = 0;
+      for (const it of items) {
+        if (it.status !== 'neu') continue;
+        it.id = recipes.create(it.md).id;
+        it.status = 'angelegt';
+        created += 1;
+      }
+      return c.json({ created, items: items.map(({ md, ...rest }) => rest) });
+    }
+    return c.json({ created: 0, items: items.map(({ md, ...rest }) => rest) });
   });
 
   authed.post('/recipes', async (c) => {

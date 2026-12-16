@@ -89,3 +89,7 @@ npm test
 ```
 
 Updates laufen nur manuell auf dem Server (`./setup.sh update`), es gibt keinen automatischen Deploy.
+
+## Sammelimport (Admin)
+
+Unter Rezepte → Import lassen sich mehrere Rezepte auf einmal anlegen: mehrere `.md`-Dateien wählen oder einen Text mit mehreren Rezepten einfügen (jedes beginnt mit seinem `---`-Kopf). Es gibt eine Vorschau; vorhandene Titel werden übersprungen, nichts wird überschrieben.

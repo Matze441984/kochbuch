@@ -26,7 +26,9 @@ export function recipeCard(r) {
 export async function recipesView() {
   const root = h('div', { class: 'page' });
   const head = h('div', { class: 'page-head' }, h('h1', null, 'Rezepte'),
-    h('a', { class: 'btn small-btn', href: '#/neu' }, icon('plus', 18), 'Neu'));
+    h('div', { class: 'row' },
+      state.user?.isAdmin && h('a', { class: 'btn small-btn ghost', href: '#/import' }, icon('upload', 18), 'Import'),
+      h('a', { class: 'btn small-btn', href: '#/neu' }, icon('plus', 18), 'Neu')));
   const search = h('input', { class: 'input', type: 'search', placeholder: 'Rezept suchen …', 'aria-label': 'Rezept suchen', autocomplete: 'off' });
   const chips = h('div', { class: 'chips scroll' });
   const list = h('div', { class: 'recipe-list' });
