@@ -93,3 +93,7 @@ Updates laufen nur manuell auf dem Server (`./setup.sh update`), es gibt keinen 
 ## Sammelimport (Admin)
 
 Unter Rezepte → Import lassen sich mehrere Rezepte auf einmal anlegen: mehrere `.md`-Dateien wählen oder einen Text mit mehreren Rezepten einfügen (jedes beginnt mit seinem `---`-Kopf). Es gibt eine Vorschau. Bei vorhandenen Titeln lassen sich die Unterschiede anzeigen und pro Rezept wählen: überspringen (Standard), überschreiben oder unter neuem Titel anlegen. Beim Überschreiben bleibt die alte Fassung als `data/recipes/<name>.md.bak` liegen (nur die letzte).
+
+## Export
+
+Einzelne Rezepte lädt jeder Angemeldete über Rezeptseite → Bearbeiten → „Original als .md herunterladen“ (ebenso die eigene Fassung). Admins exportieren unter Rezepte → Export alle Originale in einer Datei im Format des Sammelimports. Fotos sind nicht enthalten, sie liegen in `data/images`. Beim Löschen eines Rezepts bleibt der Text als `data/recipes/<name>.md.bak` liegen.

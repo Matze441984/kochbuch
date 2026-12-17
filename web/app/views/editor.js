@@ -1,5 +1,6 @@
 import { h, icon, clear } from '../dom.js';
-import { markdownToForm, formToMarkdown, validateForm, emptyForm, COMMON_UNITS } from '../recipe-form.js';
+import { markdownToForm, formToMarkdown, validateForm, emptyForm, blankStep, COMMON_UNITS } from '../recipe-form.js';
+import { SHARE_LABELS } from '../match.js';
 import { get, post, put } from '../api.js';
 import { state, toast } from '../state.js';
 
@@ -41,6 +42,7 @@ export async function editorView({ params, query }) {
     h('button', { class: 'icon-btn tiny', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { arr.splice(i, 1); if (!arr.length) arr.push(blank()); rerender(); } }, icon('trash', 18)));
 
   const ingBox = h('div', { class: 'form-rows' });
+  ingBox.addEventListener('change', () => refreshLinks());
   const renderIngs = () => {
     clear(ingBox);
     form.zutaten.forEach((z, i) => {
@@ -50,20 +52,64 @@ export async function editorView({ params, query }) {
         bind(z, 'name', h('input', { class: 'input name', type: 'text', placeholder: 'Zutat', 'aria-label': 'Zutat', value: z.name })),
         rowTools(form.zutaten, i, renderIngs, () => ({ amount: '', unit: '', name: '' }))));
     });
+    refreshLinks();
   };
   const stepBox = h('div', { class: 'form-rows' });
+
+  // Zutaten-Zuordnung pro Schritt (aufklappbar). Erst eine Änderung macht die Zuordnung „ausdrücklich“ und wird als Tag gespeichert.
+  let linkBoxes = [];
+  const linkList = (st) => {
+    const box = h('div', { class: 'link-list' });
+    const named = form.zutaten.filter((z) => String(z.name).trim());
+    if (!named.length) box.append(h('p', { class: 'small' }, 'Trage zuerst Zutaten ein.'));
+    for (const z of named) {
+      const link = st.links.find((l) => l.ing === z);
+      const cb = h('input', { type: 'checkbox', checked: !!link });
+      const sel = h('select', { class: 'input share', 'aria-label': `Anteil von ${z.name}` },
+        ...SHARE_LABELS.map(([v, label]) => h('option', { value: v }, label)));
+      sel.value = String(SHARE_LABELS.find(([v]) => Math.abs(Number(v) - (link?.share ?? 1)) < 0.002)?.[0] ?? 1);
+      sel.hidden = !link;
+      const apply = () => {
+        st.links = st.links.filter((l) => l.ing !== z);
+        if (cb.checked) st.links.push({ ing: z, share: Number(sel.value) });
+        st.links.sort((a, b) => form.zutaten.indexOf(a.ing) - form.zutaten.indexOf(b.ing));
+        st.explicit = true;
+        sel.hidden = !cb.checked;
+        const sum = box.closest('details')?.querySelector('summary');
+        if (sum) sum.textContent = `Zutaten für diesen Schritt (${st.links.length})`;
+      };
+      cb.addEventListener('change', apply);
+      sel.addEventListener('change', apply);
+      box.append(h('label', { class: 'link-item' }, cb, h('span', null, `${z.amount} ${z.unit} ${z.name}`.replace(/\s+/g, ' ').trim()), sel));
+    }
+    return box;
+  };
+  function refreshLinks() {
+    for (const { st, holder } of linkBoxes) { clear(holder); holder.append(linkList(st)); }
+  }
+
   const renderSteps = () => {
     clear(stepBox);
+    linkBoxes = [];
     form.schritte.forEach((st, i) => {
       stepBox.append(h('div', { class: 'step-row' },
         h('span', { class: 'form-step-no' }, String(i + 1)),
         h('div', { class: 'step-main' },
           bind(st, 'text', h('textarea', { class: 'input', rows: '2', placeholder: 'Was ist zu tun?', 'aria-label': `Schritt ${i + 1}`, value: st.text })),
           h('label', { class: 'timer-field' }, 'Timer',
-            bind(st, 'timer', h('input', { class: 'input', type: 'text', inputmode: 'decimal', placeholder: 'Min', 'aria-label': 'Timer in Minuten', value: st.timer })), 'Min')),
-        rowTools(form.schritte, i, renderSteps, () => ({ text: '', timer: '' }))));
+            bind(st, 'timer', h('input', { class: 'input', type: 'text', inputmode: 'decimal', placeholder: 'Min', 'aria-label': 'Timer in Minuten', value: st.timer })), 'Min'),
+          linksFor(st)),
+        rowTools(form.schritte, i, renderSteps, blankStep)));
     });
   };
+  function linksFor(st) {
+    const holder = h('div');
+    linkBoxes.push({ st, holder });
+    holder.append(linkList(st));
+    return h('details', { class: 'step-links' },
+      h('summary', null, `Zutaten für diesen Schritt (${st.links.length})`), holder,
+      h('p', { class: 'small' }, st.explicit ? 'Ausdrücklich festgelegt.' : 'Automatisch erkannt. Eine Änderung hier legt die Zuordnung fest.'));
+  }
   const section = (title, key, placeholder) => field(title, bind(form, key, h('textarea', { class: 'input', rows: '3', placeholder, value: form[key] })));
 
   const buildForm = () => {
@@ -89,7 +135,7 @@ export async function editorView({ params, query }) {
       h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { form.zutaten.push({ amount: '', unit: '', name: '' }); renderIngs(); ingBox.lastElementChild?.querySelector('.amt')?.focus(); } }, icon('plus', 18), 'Zutat hinzufügen'),
       h('h2', { class: 'form-h' }, 'Schritte'),
       stepBox,
-      h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { form.schritte.push({ text: '', timer: '' }); renderSteps(); stepBox.lastElementChild?.querySelector('textarea')?.focus(); } }, icon('plus', 18), 'Schritt hinzufügen'),
+      h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { form.schritte.push(blankStep()); renderSteps(); stepBox.lastElementChild?.querySelector('textarea')?.focus(); } }, icon('plus', 18), 'Schritt hinzufügen'),
       h('h2', { class: 'form-h' }, 'Zusätzliches (optional)'),
       section('Vorbereiten (eine Zeile pro Punkt)', 'vorbereiten', 'Was lässt sich vorher erledigen?'),
       section('Aufwärmen (eine Zeile pro Punkt)', 'aufwaermen', 'z. B. Mikrowelle: 2–3 Minuten bei 600 W'),

@@ -74,8 +74,8 @@ export class RecipeStore {
 
   remove(id) {
     if (!this.read(id)) return false;
+    fs.writeFileSync(`${this.file(id)}.bak`, this.read(id).md); // letzte Textfassung bleibt als Sicherung liegen
     fs.rmSync(this.file(id));
-    fs.rmSync(`${this.file(id)}.bak`, { force: true });
     this.cache.delete(id);
     return true;
   }

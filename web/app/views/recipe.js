@@ -5,6 +5,7 @@ import { ingredientParts, ago } from '../util.js';
 import { cachedLists, refreshLists, addMany } from '../lists.js';
 import { recipeBody } from '../recipe-body.js';
 import { recipePhotos } from '../photos.js';
+import { downloadUrl } from '../util.js';
 import { ratingWidget, commentsWidget, dialog, confirmDialog, emptyState } from '../widgets.js';
 
 const hhQuery = () => (state.householdId ? `?household=${state.householdId}` : '');
@@ -103,6 +104,8 @@ export async function recipeView({ params: { id } }) {
         data.fassung && menuItem('share', data.fassung && data.fassung.sharedVariantId ? 'Freigabe aktualisieren' : 'Fassung freigeben', 'Für alle sichtbar in der Sammlung.', () => close('share')),
         data.fassung && menuItem('trash', 'Unsere Fassung verwerfen', 'Zurück zum Original.', () => close('reset')),
         data.canEditOriginal && menuItem('edit', 'Original bearbeiten', 'Nur Administratoren. Ändert es für alle.', () => close('original')),
+        menuItem('upload', 'Original als .md herunterladen', 'Als Textdatei, zum Sichern oder Weitergeben.', () => close('export')),
+        data.fassung && menuItem('upload', 'Unsere Fassung als .md herunterladen', 'Die Fassung deines Haushalts.', () => close('export-fassung')),
         data.canEditOriginal && menuItem('trash', 'Rezept löschen', 'Entfernt das Original samt aller Fassungen.', () => close('delete'))),
       actions: [{ label: 'Schließen', kind: 'ghost', value: null }],
     });
@@ -110,11 +113,13 @@ export async function recipeView({ params: { id } }) {
     try {
       if (choice === 'fassung') location.hash = `#/rezept/${id}/bearbeiten?modus=fassung`;
       else if (choice === 'original') location.hash = `#/rezept/${id}/bearbeiten?modus=original`;
+      else if (choice === 'export') downloadUrl(`/api/recipes/${encodeURIComponent(id)}/export`);
+      else if (choice === 'export-fassung') downloadUrl(`/api/recipes/${encodeURIComponent(id)}/export-fassung${hhQuery()}`);
       else if (choice === 'share') { if (await shareDialog(id, data.fassung.recipe.meta.titel)) { toast('Freigegeben – jetzt in der Sammlung.', 'ok'); await reload(); } }
       else if (choice === 'reset') {
         if (await confirmDialog('Fassung verwerfen?', 'Eine bereits freigegebene Variante bleibt in der Sammlung bestehen.', 'Verwerfen')) { await del(`/recipes/${id}/fassung${hhQuery()}`); showFassung = false; await reload(); }
       } else if (choice === 'delete') {
-        if (await confirmDialog('Rezept löschen?', 'Das Original, alle Fassungen, Varianten, Bewertungen und Kommentare werden entfernt. Das lässt sich nicht rückgängig machen.', 'Löschen')) { await del(`/recipes/${id}`); location.hash = '#/rezepte'; }
+        if (await confirmDialog('Rezept löschen?', 'Das Original, alle Fassungen, Varianten, Fotos, Bewertungen und Kommentare werden entfernt. Nur der Rezepttext bleibt als Sicherungsdatei auf dem Server liegen. Tipp: Lade das Rezept vorher als .md herunter.', 'Löschen')) { await del(`/recipes/${id}`); location.hash = '#/rezepte'; }
       }
     } catch (e) { toast(e.message, 'error'); }
   }
@@ -177,6 +182,7 @@ export async function variantView({ params: { id } }) {
       h('a', { class: 'btn', href: `#/variante/${v.id}/kochen` }, icon('play', 18), 'Kochen'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => addToListDialog(v.recipe, body.getFactor()) }, icon('cart', 18), 'Auf die Liste'),
       h('a', { class: 'btn ghost', href: `#/variante/${v.id}/drucken?p=${body.getServings()}` }, icon('print', 18), 'Drucken'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => downloadUrl(`/api/variants/${v.id}/export`) }, icon('upload', 18), '.md'),
       h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
         if (!state.householdId) return;
         if (!(await confirmDialog('Variante übernehmen?', 'Sie wird „Unsere Fassung“ dieses Rezepts. Eine vorhandene eigene Fassung wird ersetzt.', 'Übernehmen', ''))) return;

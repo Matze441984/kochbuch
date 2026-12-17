@@ -297,3 +297,17 @@ body.cooking .content { padding-bottom: 0; }
 .import-actions { display: flex; flex-direction: column; gap: 8px; }
 .import-actions .btn { align-self: flex-start; }
 .diff-gap { opacity: .5; padding-left: 1.4em; }
+
+/* Zutaten im Kochschritt */
+.step-ings { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.step-ings li { padding: 8px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 600; font-size: 17px; }
+.step-ings li.done { opacity: .55; }
+.step-ings .small { font-weight: 400; margin-left: 4px; }
+
+/* Zutaten-Zuordnung im Formular */
+.step-links { margin-top: 6px; }
+.step-links summary { cursor: pointer; font-size: 14px; color: var(--muted); padding: 4px 0; }
+.link-list { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.link-item { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.link-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-item select.share { width: 86px; flex: none; padding: 4px 6px; }

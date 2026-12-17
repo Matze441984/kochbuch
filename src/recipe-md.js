@@ -1,5 +1,6 @@
 // Parser für Rezepte im Markdown-Format des Kochbuchs.
 // Format siehe docs/REZEPT-FORMAT.md
+import { splitStepTag, linkSteps } from '../web/app/match.js';
 
 const UNITS = new Set([
   'g', 'kg', 'mg', 'ml', 'l', 'cl', 'dl', 'el', 'tl', 'prise', 'prisen', 'packung', 'packungen', 'pck', 'pck.',
@@ -121,8 +122,13 @@ export function parseRecipe(markdown) {
 
   const zutaten = bullets(sections.zutaten).map(parseIngredient);
   if (!zutaten.length) throw new RecipeError('Es fehlt der Abschnitt „## Zutaten“ mit mindestens einer Zeile.');
-  const schritte = bullets(sections.schritte).map(parseTimer);
-  if (!schritte.length) throw new RecipeError('Es fehlt der Abschnitt „## Schritte“ mit mindestens einer Zeile.');
+  const rawSteps = bullets(sections.schritte).map((line) => {
+    const { text, tokens } = splitStepTag(line);
+    return { ...parseTimer(text), tokens };
+  });
+  if (!rawSteps.length) throw new RecipeError('Es fehlt der Abschnitt „## Schritte“ mit mindestens einer Zeile.');
+  const links = linkSteps(rawSteps, zutaten);
+  const schritte = rawSteps.map((s, k) => ({ text: s.text, timerSec: s.timerSec, zutaten: links[k].zutaten, explicit: links[k].explicit }));
 
   const portionen = Math.max(1, Math.min(100, Math.round(Number(String(meta.portionen || '2').replace(',', '.'))) || 2));
   const zeit = Number(meta.zeit) > 0 ? Math.round(Number(meta.zeit)) : null;

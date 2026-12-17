@@ -36,3 +36,4 @@ tags: aufwärmbar, nudeln, auflauf
 - Pflicht: `titel`, `## Zutaten`, `## Schritte`. Alles andere ist optional.
 - Mengen (`250 g`, `1,5 l`, `½`, `1/2`) werden beim Ändern der Portionen umgerechnet; Zeilen ohne Menge bleiben unverändert.
 - Timer: `[Timer: 90 Sek]`, `[Timer: 5 Min]` oder `[Timer: 1 Std]` im Schritt. Im Kochmodus erscheint dafür ein Knopf.
+- Zutaten pro Schritt: Im Kochmodus zeigt jeder Schritt die Mengen der Zutaten, die er braucht. Ohne Angabe erkennt die App sie automatisch am Schritttext. Genauer geht es mit einem Tag am Ende des Schritts: `[Zutaten: Champignons, Zwiebel]`. Mit Anteil: `[Zutaten: Feta (⅓), Olivenöl]` (erlaubt sind ½, ⅓, ¼, ⅔, ¾, `1/3`, `50%`). `[Zutaten: keine]` schaltet die Anzeige für den Schritt aus. Als Name genügt der Kurzname der Zutat (ohne Menge, Klammern und alles nach einem Komma). Timer und Tag dürfen in beliebiger Reihenfolge am Zeilenende stehen.

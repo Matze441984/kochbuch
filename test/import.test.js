@@ -77,3 +77,29 @@ test('Sammelimport: Vergleich, Überschreiben mit Sicherung, Umbenennen', async 
   assert.equal(clash.json.created, 0);
   assert.equal(clash.json.items[0].status, 'übersprungen');
 });
+
+test('Export: einzeln für alle Angemeldeten, gesammelt nur für Admins und wieder importierbar', async () => {
+  const { app } = makeEnv();
+  const admin = await setupAdmin(app);
+  const one = await admin.get('/api/recipes/tortelloni-auflauf/export');
+  assert.equal(one.status, 200);
+  assert.match(one.headers.get('content-disposition'), /tortelloni-auflauf\.md/);
+  assert.match(one.text, /^---/);
+  assert.equal((await admin.get('/api/recipes/gibt-es-nicht/export')).status, 404);
+  const all = await admin.get('/api/recipes/export');
+  assert.equal(all.status, 200);
+  const text = all.text;
+  const prev = await admin.post('/api/recipes/import', { markdown: text });
+  assert.ok(prev.json.items.length >= 19);
+  assert.ok(prev.json.items.every((i) => i.status === 'doppelt'));
+  assert.equal((await client(app).get('/api/recipes/export')).status, 401);
+});
+
+test('Löschen behält die letzte Textfassung als Sicherung', async () => {
+  const { app, dir } = makeEnv();
+  const admin = await setupAdmin(app);
+  const fs = await import('node:fs');
+  assert.equal((await admin.del('/api/recipes/tortelloni-auflauf')).status, 200);
+  assert.ok(fs.existsSync(`${dir}/recipes/tortelloni-auflauf.md.bak`));
+  assert.ok(!fs.existsSync(`${dir}/recipes/tortelloni-auflauf.md`));
+});

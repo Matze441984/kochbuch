@@ -1,4 +1,5 @@
 // Umwandlung zwischen dem Rezept-Markdown und dem Formularmodell des Editors (ohne DOM, testbar).
+import { splitStepTag, linkSteps, tagName, shareLabel } from './match.js';
 
 export const COMMON_UNITS = [
   'g', 'kg', 'ml', 'l', 'EL', 'TL', 'Prise', 'Packung', 'Dose', 'Becher', 'Bund', 'Zehe', 'Scheibe', 'Stück', 'Stange', 'Schuss', 'Handvoll', 'Päckchen', 'Glas', 'Tasse',
@@ -10,11 +11,13 @@ const UNITS = new Set([
 ]);
 const NUM_RE = /^(\d+([.,]\d+)?|\d+\/\d+|\d*[½¼¾⅓⅔⅛])$/;
 
+export const blankStep = () => ({ text: '', timer: '', links: [], explicit: false });
+
 export function emptyForm() {
   return {
     titel: '', untertitel: '', portionen: '2', zeit: '', aufwaermbar: false, haltbar: '', geraete: '', tags: '',
     zutaten: [{ amount: '', unit: '', name: '' }],
-    schritte: [{ text: '', timer: '' }],
+    schritte: [blankStep()],
     vorbereiten: '', aufwaermen: '', hinweise: '',
   };
 }
@@ -40,14 +43,15 @@ function parseIngredient(line) {
   return { amount, unit, name };
 }
 
-function parseStep(line) {
+function parseStep(raw) {
+  const { text: line, tokens } = splitStepTag(raw);
   const m = line.match(/\[\s*timer\s*:?\s*(\d+(?:[.,]\d+)?)\s*(sek|s|min|m|std|h)\.?\s*\]/i);
-  if (!m) return { text: line, timer: '' };
+  if (!m) return { text: line, timer: '', tokens };
   const value = Number(m[1].replace(',', '.'));
   const u = m[2].toLowerCase();
   const min = u.startsWith('s') ? value / 60 : u.startsWith('m') ? value : value * 60;
   const timer = String(Math.round(min * 100) / 100).replace('.', ',');
-  return { text: line.replace(m[0], '').replace(/\s{2,}/g, ' ').trim(), timer };
+  return { text: line.replace(m[0], '').replace(/\s{2,}/g, ' ').trim(), timer, tokens };
 }
 
 export function markdownToForm(markdown) {
@@ -89,7 +93,10 @@ export function markdownToForm(markdown) {
   const zut = bullets(sections.zutaten).map(parseIngredient);
   form.zutaten = zut.length ? zut : [{ amount: '', unit: '', name: '' }];
   const sch = bullets(sections.schritte).map(parseStep);
-  form.schritte = sch.length ? sch : [{ text: '', timer: '' }];
+  const linked = linkSteps(sch, form.zutaten);
+  form.schritte = sch.length
+    ? sch.map((st, k) => ({ text: st.text, timer: st.timer, explicit: linked[k].explicit, links: linked[k].zutaten.map((z) => ({ ing: form.zutaten[z.i], share: z.share })) }))
+    : [blankStep()];
   form.vorbereiten = bullets(sections.vorbereiten).join('\n');
   form.aufwaermen = bullets(sections.aufwaermen).join('\n');
   form.hinweise = bullets(sections.hinweise).join('\n');
@@ -119,7 +126,15 @@ export function formToMarkdown(f) {
     if (!text) continue;
     n += 1;
     const t = one(s.timer);
-    out.push(`${n}. ${text}${t ? ` [Timer: ${t} Min]` : ''}`);
+    // Zuordnung nur schreiben, wenn sie ausdrücklich gesetzt wurde; sonst bleibt die automatische Erkennung aktiv.
+    const links = (s.links ?? []).filter((l) => f.zutaten.includes(l.ing) && tagName(l.ing.name));
+    let tag = '';
+    if (s.explicit) {
+      tag = links.length
+        ? ` [Zutaten: ${links.map((l) => `${tagName(l.ing.name)}${l.share < 1 ? ` (${shareLabel(l.share)})` : ''}`).join(', ')}]`
+        : ' [Zutaten: keine]';
+    }
+    out.push(`${n}. ${text}${t ? ` [Timer: ${t} Min]` : ''}${tag}`);
   }
   for (const [key, title] of [['vorbereiten', 'Vorbereiten'], ['aufwaermen', 'Aufwärmen'], ['hinweise', 'Hinweise']]) {
     const items = String(f[key] || '').split('\n').map((l) => l.trim().replace(/^[-*•]\s+/, '')).filter(Boolean);

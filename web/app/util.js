@@ -83,3 +83,14 @@ export function newItemId() {
   crypto.getRandomValues(bytes);
   return `i${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/** Startet den Download einer (angemeldeten) Adresse, z. B. einer .md-Datei. */
+export function downloadUrl(url) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '';
+  a.rel = 'noopener';
+  document.body.append(a);
+  a.click();
+  a.remove();
+}

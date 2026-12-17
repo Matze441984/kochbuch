@@ -120,7 +120,21 @@ export async function importView() {
       if (full === true) render();
     };
     const overw = rows.filter((r) => r.action === 'overwrite' && willDo(r)).length;
+    const setAll = (mode) => {
+      for (const r of rows) {
+        if (r.item.status === 'neu') r.action = mode === 'none' ? 'skip' : 'new';
+        else if (r.item.status === 'doppelt') {
+          if (mode === 'all' && r.item.existingId && r.changed) r.action = 'overwrite';
+          else if (mode === 'none' || !r.item.existingId || !r.changed) r.action = 'skip';
+        }
+      }
+      render();
+    };
+    const hasDup = rows.some((r) => r.item.status === 'doppelt');
     out.append(h('h3', { class: 'section-title' }, `${rows.length} Rezepte erkannt`),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => setAll('all') }, hasDup ? 'Alle übernehmen (Geänderte überschreiben)' : 'Alle übernehmen'),
+        h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => setAll('none') }, 'Keins übernehmen')),
       h('div', { class: 'card' }, ...rows.map((r) => renderRow(r, refresh))),
       overw ? h('p', { class: 'small' }, 'Beim Überschreiben bleibt die alte Fassung als Sicherungsdatei im Datenordner liegen. Fotos, Bewertungen und Fassungen bleiben erhalten.') : null,
       h('div', { class: 'row sticky-actions' }, count));

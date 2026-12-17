@@ -1,3 +1,4 @@
+import { shareLabel } from '../match.js';
 import { h, icon, clear } from '../dom.js';
 import { get } from '../api.js';
 import { state, toast } from '../state.js';
@@ -88,6 +89,14 @@ export async function cookView({ params, query }) {
     }
     const s = steps[index];
     stepBox.append(h('p', { class: 'step-no' }, String(index + 1)), h('p', { class: 'step-text' }, s.text));
+    if (s.zutaten?.length) {
+      stepBox.append(h('ul', { class: 'step-ings', 'aria-label': 'Zutaten für diesen Schritt' }, ...s.zutaten.map((z) => {
+        const ing = recipe.zutaten[z.i];
+        if (!ing) return null;
+        const part = z.share < 1 ? ` (${shareLabel(z.share)} davon)` : z.total ? ' (gesamt)' : '';
+        return h('li', { class: checked.has(z.i) ? 'done' : '' }, ingredientText(ing, factor * z.share), part && h('span', { class: 'small' }, part));
+      })));
+    }
     if (s.timerSec) stepBox.append(h('button', { class: 'btn timer-start', type: 'button', onclick: () => startTimer(s.timerSec, `Schritt ${index + 1}`) }, icon('clock', 22), `Timer ${fmtDuration(s.timerSec)}`));
     next.disabled = false;
     next.append(index === steps.length - 1 ? 'Fertig' : 'Weiter', icon(index === steps.length - 1 ? 'check' : 'next', 22));

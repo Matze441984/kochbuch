@@ -366,6 +366,41 @@ export function buildApi({ db, recipes, throttle, config }) {
     });
   });
 
+  // Export: einzelnes Original für alle Angemeldeten, alle Originale gesammelt nur für Admins (gleiches Format wie der Sammelimport).
+  const mdDownload = (c, text, filename) => new Response(text, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/markdown; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+  authed.get('/recipes/export', (c) => {
+    if (!c.get('user').isAdmin) throw forbidden('Nur für Administratoren.');
+    const all = recipes.list().map((e) => e.md.trim()).join('\n\n');
+    return mdDownload(c, `${all}\n`, `kochbuch-rezepte-${new Date().toISOString().slice(0, 10)}.md`);
+  });
+  authed.get('/recipes/:id/export', (c) => {
+    const id = c.req.param('id');
+    const rec = isValidRecipeId(id) ? recipes.read(id) : null;
+    if (!rec) throw notFound('Rezept nicht gefunden.');
+    return mdDownload(c, rec.md, `${id}.md`);
+  });
+  authed.get('/recipes/:id/export-fassung', (c) => {
+    const id = c.req.param('id');
+    const hid = int(c.req.query('household'), 'Haushalt');
+    if (!isMember(c.get('user').id, hid)) throw forbidden('Du gehörst nicht zu diesem Haushalt.');
+    const row = db.prepare("SELECT body FROM variants WHERE recipe_id = ? AND household_id = ? AND kind = 'household'").get(id, hid);
+    if (!row) throw notFound('Es gibt keine eigene Fassung.');
+    return mdDownload(c, row.body, `${id}-fassung.md`);
+  });
+  authed.get('/variants/:id/export', (c) => {
+    const v = variantRow(int(c.req.param('id'), 'Variante'));
+    if (!v || v.kind !== 'shared') throw notFound('Variante nicht gefunden.');
+    return mdDownload(c, v.body, `${v.recipe_id}-variante-${v.id}.md`);
+  });
+
   // Sammelimport (nur Admin). Ohne confirm: Vorschau (bei Duplikaten mit altem und neuem Text für den Vergleich).
   // Mit confirm: decisions = [{ index, action: 'skip' | 'overwrite' | 'new', titel? }]. Ohne Entscheidung wird Neues angelegt
   // und ein Duplikat übersprungen. Beim Überschreiben bleibt die alte Fassung als <id>.md.bak liegen.
