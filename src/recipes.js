@@ -60,9 +60,11 @@ export class RecipeStore {
     return this.read(id);
   }
 
-  update(id, markdown) {
+  update(id, markdown, { backup = false } = {}) {
     parseRecipe(markdown);
-    if (!this.read(id)) return null;
+    const old = this.read(id);
+    if (!old) return null;
+    if (backup) fs.writeFileSync(`${this.file(id)}.bak`, old.md); // nur die letzte Fassung bleibt erhalten
     const tmp = `${this.file(id)}.tmp`;
     fs.writeFileSync(tmp, markdown);
     fs.renameSync(tmp, this.file(id));
@@ -73,6 +75,7 @@ export class RecipeStore {
   remove(id) {
     if (!this.read(id)) return false;
     fs.rmSync(this.file(id));
+    fs.rmSync(`${this.file(id)}.bak`, { force: true });
     this.cache.delete(id);
     return true;
   }

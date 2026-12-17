@@ -48,3 +48,32 @@ test('Sammelimport nur für Admins, ohne Rezept Fehlermeldung', async () => {
   const un = client(app);
   assert.equal((await un.post('/api/recipes/import', { markdown: R('X') })).status, 401);
 });
+
+test('Sammelimport: Vergleich, Überschreiben mit Sicherung, Umbenennen', async () => {
+  const { app, dir } = makeEnv();
+  const admin = await setupAdmin(app);
+  const alt = R('Tortelloni-Auflauf').replace('100 g Mehl', '999 g Mehl');
+  const prev = await admin.post('/api/recipes/import', { markdown: alt });
+  const it = prev.json.items[0];
+  assert.equal(it.status, 'doppelt');
+  assert.equal(it.existingId, 'tortelloni-auflauf');
+  assert.match(it.old, /Tortelloni/);
+  assert.match(it.new, /999 g Mehl/);
+  // Überschreiben
+  const ow = await admin.post('/api/recipes/import', { markdown: alt, confirm: true, decisions: [{ index: 0, action: 'overwrite' }] });
+  assert.equal(ow.json.overwritten, 1);
+  assert.equal(ow.json.items[0].status, 'überschrieben');
+  const rec = (await admin.get('/api/recipes/tortelloni-auflauf')).json;
+  assert.equal(rec.recipe.zutaten[0].amount, 999);
+  const fs = await import('node:fs');
+  assert.ok(fs.existsSync(`${dir}/recipes/tortelloni-auflauf.md.bak`));
+  assert.match(fs.readFileSync(`${dir}/recipes/tortelloni-auflauf.md.bak`, 'utf8'), /Tortelloni/);
+  // Als neues Rezept mit Umbenennen
+  const nw = await admin.post('/api/recipes/import', { markdown: alt, confirm: true, decisions: [{ index: 0, action: 'new', titel: 'Tortelloni-Auflauf deftig' }] });
+  assert.equal(nw.json.created, 1);
+  assert.equal(nw.json.items[0].titel, 'Tortelloni-Auflauf deftig');
+  // Umbenennen auf vorhandenen Titel bleibt Duplikat und wird übersprungen
+  const clash = await admin.post('/api/recipes/import', { markdown: alt, confirm: true, decisions: [{ index: 0, action: 'new', titel: 'tortelloni-auflauf' }] });
+  assert.equal(clash.json.created, 0);
+  assert.equal(clash.json.items[0].status, 'übersprungen');
+});

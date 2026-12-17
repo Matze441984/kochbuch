@@ -285,3 +285,15 @@ body.cooking .content { padding-bottom: 0; }
 .import-row:last-child { border-bottom: 0; }
 .import-row > div { flex: 1; min-width: 0; }
 .import-row .chip { flex: none; }
+.import-row.col { flex-direction: column; align-items: stretch; gap: 8px; }
+.import-row .row-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.import-row select.input { flex: 1; min-width: 0; }
+.diff { margin: 0; padding: 8px; overflow-x: auto; font: 12px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; background: var(--surface-2); border-radius: var(--radius-sm); white-space: pre-wrap; word-break: break-word; }
+.diff[hidden] { display: none; }
+.diff-mark { display: inline-block; width: 1.4em; opacity: .7; }
+.diff-add { background: rgba(60, 160, 90, .22); }
+.diff-del { background: rgba(200, 70, 60, .22); text-decoration: line-through; text-decoration-color: rgba(200, 70, 60, .5); }
+.diff-same { opacity: .6; }
+.import-actions { display: flex; flex-direction: column; gap: 8px; }
+.import-actions .btn { align-self: flex-start; }
+.diff-gap { opacity: .5; padding-left: 1.4em; }

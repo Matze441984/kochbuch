@@ -92,4 +92,4 @@ Updates laufen nur manuell auf dem Server (`./setup.sh update`), es gibt keinen 
 
 ## Sammelimport (Admin)
 
-Unter Rezepte → Import lassen sich mehrere Rezepte auf einmal anlegen: mehrere `.md`-Dateien wählen oder einen Text mit mehreren Rezepten einfügen (jedes beginnt mit seinem `---`-Kopf). Es gibt eine Vorschau; vorhandene Titel werden übersprungen, nichts wird überschrieben.
+Unter Rezepte → Import lassen sich mehrere Rezepte auf einmal anlegen: mehrere `.md`-Dateien wählen oder einen Text mit mehreren Rezepten einfügen (jedes beginnt mit seinem `---`-Kopf). Es gibt eine Vorschau. Bei vorhandenen Titeln lassen sich die Unterschiede anzeigen und pro Rezept wählen: überspringen (Standard), überschreiben oder unter neuem Titel anlegen. Beim Überschreiben bleibt die alte Fassung als `data/recipes/<name>.md.bak` liegen (nur die letzte).

@@ -193,3 +193,17 @@ export function splitRecipes(text) {
   }
   return chunks.map((c) => `${c.join('\n').trim()}\n`);
 }
+
+/** Setzt (oder ergänzt) die Zeile "titel:" im Kopfbereich. */
+export function withTitle(markdown, titel) {
+  const clean = String(titel).replace(/[\r\n]+/g, ' ').trim();
+  const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
+  let i = 0;
+  while (i < lines.length && lines[i].trim() === '') i += 1;
+  if (lines[i]?.trim() !== '---') return `---\ntitel: ${clean}\n---\n\n${markdown}`;
+  for (let j = i + 1; j < lines.length && lines[j].trim() !== '---'; j += 1) {
+    if (/^titel\s*:/i.test(lines[j])) { lines[j] = `titel: ${clean}`; return lines.join('\n'); }
+  }
+  lines.splice(i + 1, 0, `titel: ${clean}`);
+  return lines.join('\n');
+}

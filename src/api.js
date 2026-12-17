@@ -8,7 +8,7 @@ import {
   createSession, findSession, destroySession, SESSION_COOKIE,
 } from './auth.js';
 import { tx } from './db.js';
-import { parseRecipe, summarize, splitRecipes, RecipeError } from './recipe-md.js';
+import { parseRecipe, summarize, splitRecipes, withTitle, RecipeError } from './recipe-md.js';
 import { isValidRecipeId } from './recipes.js';
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -366,7 +366,9 @@ export function buildApi({ db, recipes, throttle, config }) {
     });
   });
 
-  // Sammelimport (nur Admin): ohne confirm nur Vorschau, mit confirm werden die gültigen, neuen Rezepte angelegt.
+  // Sammelimport (nur Admin). Ohne confirm: Vorschau (bei Duplikaten mit altem und neuem Text für den Vergleich).
+  // Mit confirm: decisions = [{ index, action: 'skip' | 'overwrite' | 'new', titel? }]. Ohne Entscheidung wird Neues angelegt
+  // und ein Duplikat übersprungen. Beim Überschreiben bleibt die alte Fassung als <id>.md.bak liegen.
   authed.post('/recipes/import', async (c) => {
     if (!c.get('user').isAdmin) throw forbidden('Nur für Administratoren.');
     const body = await readBody(c);
@@ -375,30 +377,56 @@ export function buildApi({ db, recipes, throttle, config }) {
     if (!chunks.length) throw bad('Es wurde kein Rezept erkannt. Jedes Rezept beginnt mit --- und einer Zeile „titel: …“.');
     if (chunks.length > 100) throw bad('Maximal 100 Rezepte pro Import.');
     const norm = (t) => String(t).trim().toLocaleLowerCase('de');
-    const known = new Set(recipes.list().map((e) => norm(e.parsed.meta.titel)));
-    const items = chunks.map((md) => {
+    const decisions = new Map();
+    if (body.confirm === true) {
+      for (const d of Array.isArray(body.decisions) ? body.decisions : []) {
+        const idx = Number(d?.index);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= chunks.length) continue;
+        if (!['skip', 'overwrite', 'new'].includes(d.action)) continue;
+        decisions.set(idx, { action: d.action, titel: typeof d.titel === 'string' ? d.titel.trim().slice(0, 120) : '' });
+      }
+    }
+    const existing = new Map(recipes.list().map((e) => [norm(e.parsed.meta.titel), e]));
+    const takenInBatch = new Set();
+    const items = chunks.map((original, index) => {
+      const dec = decisions.get(index);
+      let md = original;
       try {
+        if (dec?.titel) md = withTitle(original, dec.titel);
         const parsed = parseRecipe(md);
         const key = norm(parsed.meta.titel);
-        if (known.has(key)) return { titel: parsed.meta.titel, status: 'doppelt', md };
-        known.add(key);
-        return { titel: parsed.meta.titel, status: 'neu', md };
+        const hit = existing.get(key);
+        const base = { index, titel: parsed.meta.titel, md };
+        if (hit) return { ...base, status: 'doppelt', existingId: hit.id, old: hit.md };
+        if (takenInBatch.has(key)) return { ...base, status: 'doppelt', error: 'Der Titel kommt im Import mehrfach vor.' };
+        takenInBatch.add(key);
+        return { ...base, status: 'neu' };
       } catch (e) {
         if (!(e instanceof RecipeError)) throw e;
-        return { titel: md.match(/^titel:\s*(.+)$/mi)?.[1] ?? '(ohne Titel)', status: 'fehler', error: e.message, md };
+        return { index, titel: original.match(/^titel:\s*(.+)$/mi)?.[1] ?? '(ohne Titel)', status: 'fehler', error: e.message, md };
       }
     });
-    if (body.confirm === true) {
-      let created = 0;
-      for (const it of items) {
-        if (it.status !== 'neu') continue;
+    if (body.confirm !== true) {
+      return c.json({ created: 0, items: items.map(({ md, ...rest }) => ({ ...rest, new: md })) });
+    }
+    let created = 0;
+    let overwritten = 0;
+    for (const it of items) {
+      const dec = decisions.get(it.index);
+      if (it.status === 'neu' && dec?.action !== 'skip') {
         it.id = recipes.create(it.md).id;
         it.status = 'angelegt';
         created += 1;
+      } else if (it.status === 'doppelt' && it.existingId && dec?.action === 'overwrite') {
+        recipes.update(it.existingId, it.md, { backup: true });
+        it.id = it.existingId;
+        it.status = 'überschrieben';
+        overwritten += 1;
+      } else if (it.status !== 'fehler') {
+        it.status = 'übersprungen';
       }
-      return c.json({ created, items: items.map(({ md, ...rest }) => rest) });
     }
-    return c.json({ created: 0, items: items.map(({ md, ...rest }) => rest) });
+    return c.json({ created, overwritten, items: items.map(({ md, old, ...rest }) => rest) });
   });
 
   authed.post('/recipes', async (c) => {
